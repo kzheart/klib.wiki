@@ -2,12 +2,12 @@
 
 Klib 是面向 Bukkit、Spigot 和 Paper 插件的 Java 8 模块化基础库。
 
-本文档适用于 **Klib 0.4.0**、**Klib Gradle 插件 0.5.1**；Guard API 使用独立版本 **0.2.0**。
+本文档适用于 **Klib 0.5.0**、**Klib Gradle 插件 0.5.1**；Guard API 使用独立版本 **0.2.0**。
 
-## 0.5.0 开发版
+## 0.5.0
 
 [组件与注解 API](Annotations) 提供默认作用域、功能组件和各模块声明入口。
-对应 [开发分支源码](https://github.com/kzheart/klib/tree/feat/annotation-components)，**尚未发布 Maven Central**；0.4.0 制品不包含这些 API。
+对应 [0.5.0 发布源码](https://github.com/kzheart/klib/tree/klib-v0.5.0)，已发布至 Maven Central。使用 Gradle 插件 0.5.1 时显式设置 `libraryVersion.set("0.5.0")`。
 
 ## 开始使用
 
@@ -40,5 +40,5 @@ Gradle 中的 `modules {}` 负责选择和打包依赖。需要运行时能力�
 
 ## 源码
 
-- [Klib 0.4.0](https://github.com/kzheart/klib/tree/klib-v0.4.0)
+- [Klib 0.5.0](https://github.com/kzheart/klib/tree/klib-v0.5.0)
 - [Klib Gradle 插件 0.5.1](https://github.com/kzheart/klib-gradle-plugin/tree/gradle-plugin-v0.5.1)
