@@ -2,6 +2,11 @@
 
 下面创建一个提供 `/example` 命令的插件。编译目标为 Spigot 1.12.2、Java 8；构建使用 JDK 21 和 Gradle 9.6.1。服务器所需 Java 版本取决于服务器自身，库的 Java 8 字节码不意味着新版服务器能在 Java 8 上启动。
 
+## 0.5.0 默认作用域入口（待发布）
+
+新代码可以覆盖无参 `setup()`，在启动处执行 `ConfigModule.install(this)`、`CommandModule.install(this)`，随后通过 `commands().register(handler)` 等实例服务使用模块，无需每次传 Scope。
+完整可编译工程与构建命令见 [组件与注解 API](Annotations)。本页其余正式制品示例仍适用于 0.4.0。
+
 ## 1. 配置仓库
 
 创建 `settings.gradle.kts`：
