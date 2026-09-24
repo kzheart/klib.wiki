@@ -14,7 +14,7 @@
 
 程序化声明可使用 `root.route("action start").argument(token).executes(handler)`，无需按层嵌套 lambda。
 领域参数解析用 `Arguments.contextual`；原有 Arguments.custom 保持两参数补全器语义。
-本页原有按树声明方式仍可用；新 API 的完整示例、权限合并和限制见 [组件与注解](Annotations)。
+本页原有按树声明方式仍可用；新 API 的完整用法、权限合并和限制见 [组件与注解](Annotations)。
 
 
 ## 何时使用

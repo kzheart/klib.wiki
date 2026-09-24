@@ -297,3 +297,5 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 | ConfigModule | `me.kzheart.klib.config.ConfigModule` |
 | ConfigDocument | `me.kzheart.klib.config.api.ConfigDocument` |
 | Registry | `me.kzheart.klib.config.Registry` |
+| IntRange | `me.kzheart.klib.random.IntRange` |
+| DoubleRange | `me.kzheart.klib.random.DoubleRange` |

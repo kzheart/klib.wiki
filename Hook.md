@@ -282,3 +282,12 @@ PlaceholderAPI 时使用接受 `BiFunction<Player, String, String>` 的重载。
 | CompositeCurrency | `me.kzheart.klib.hook.economy.CompositeCurrency` |
 | Papi | `me.kzheart.klib.hook.papi.Papi` |
 | PapiRegistration | `me.kzheart.klib.hook.papi.PapiRegistration` |
+| Costs | `me.kzheart.klib.hook.cost.Costs` |
+| CostTypes | `me.kzheart.klib.hook.cost.CostTypes` |
+| CostPlan | `me.kzheart.klib.hook.cost.CostPlan` |
+| CostResult | `me.kzheart.klib.hook.cost.CostResult` |
+| CostLine | `me.kzheart.klib.hook.cost.CostLine` |
+| Rewards | `me.kzheart.klib.hook.cost.Rewards` |
+| RewardTypes | `me.kzheart.klib.hook.cost.RewardTypes` |
+| RewardPlan | `me.kzheart.klib.hook.cost.RewardPlan` |
+| RewardResult | `me.kzheart.klib.hook.cost.RewardResult` |
