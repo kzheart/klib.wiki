@@ -56,11 +56,11 @@ klib {
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-compat:0.4.0")
-    implementation("me.kzheart.klib:klib-compat-v1_12:0.4.0")
-    implementation("me.kzheart.klib:klib-compat-v1_20:0.4.0")
-    implementation("me.kzheart.klib:klib-compat-v1_21:0.4.0")
-    implementation("me.kzheart.klib:klib-compat-v26:0.4.0")
+    implementation("me.kzheart.klib:klib-compat:<klib-version>")
+    implementation("me.kzheart.klib:klib-compat-v1_12:<klib-version>")
+    implementation("me.kzheart.klib:klib-compat-v1_20:<klib-version>")
+    implementation("me.kzheart.klib:klib-compat-v1_21:<klib-version>")
+    implementation("me.kzheart.klib:klib-compat-v26:<klib-version>")
 }
 ```
 

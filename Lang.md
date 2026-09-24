@@ -33,7 +33,7 @@ klib {
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-lang:0.4.0")
+    implementation("me.kzheart.klib:klib-lang:<klib-version>")
 }
 ```
 
@@ -59,7 +59,8 @@ messages:
 
 ```java
 @Override
-protected void setup(Scope root) {
+protected void setup() {
+    Scope root = context().scope();
     LangRuntime lang = LangModule.install(
             root,
             getServer(),

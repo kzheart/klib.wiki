@@ -27,11 +27,11 @@ klib {
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-script:0.4.0")
+    implementation("me.kzheart.klib:klib-script:<klib-version>")
 }
 ```
 
-Kether 解析核心已经包含在 `klib-script` 中，没有额外运行时库。其移植来源和许可证见 [第三方说明](https://github.com/kzheart/klib/blob/klib-v0.4.0/THIRD_PARTY_NOTICES.md)。`me.kzheart.klib.script.kether.core` 包中，只有注册完整 Kether 语句所需的类型（`QuestActionParser`、`QuestReader`、`ParsedAction`、`QuestAction`、`QuestContext`）属于对外使用面，见[注册完整 Kether 解析器](#注册完整-kether-解析器)；其余为移植而来的解析器内部实现，普通插件不应依赖，也不应假定其结构稳定。
+Kether 解析核心已经包含在 `klib-script` 中，没有额外运行时库。其移植来源和许可证见 [第三方说明](https://github.com/kzheart/klib/blob/main/THIRD_PARTY_NOTICES.md)。`me.kzheart.klib.script.kether.core` 包中，只有注册完整 Kether 语句所需的类型（`QuestActionParser`、`QuestReader`、`ParsedAction`、`QuestAction`、`QuestContext`）属于对外使用面，见[注册完整 Kether 解析器](#注册完整-kether-解析器)；其余为移植而来的解析器内部实现，普通插件不应依赖，也不应假定其结构稳定。
 
 ## 执行脚本与条件
 

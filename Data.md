@@ -22,10 +22,10 @@ klib {
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-data:0.4.0")
-    implementation("me.kzheart.klib:klib-data-json:0.4.0")
-    implementation("me.kzheart.klib:klib-data-sqlite:0.4.0")
-    implementation("me.kzheart.klib:klib-data-mysql:0.4.0")
+    implementation("me.kzheart.klib:klib-data:<klib-version>")
+    implementation("me.kzheart.klib:klib-data-json:<klib-version>")
+    implementation("me.kzheart.klib:klib-data-sqlite:<klib-version>")
+    implementation("me.kzheart.klib:klib-data-mysql:<klib-version>")
 }
 ```
 

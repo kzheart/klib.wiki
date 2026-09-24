@@ -2,10 +2,10 @@
 
 下面创建一个提供 `/example` 命令的插件。编译目标为 Spigot 1.12.2、Java 8；构建使用 JDK 21 和 Gradle 9.6.1。服务器所需 Java 版本取决于服务器自身，库的 Java 8 字节码不意味着新版服务器能在 Java 8 上启动。
 
-## 0.5.0 默认作用域入口
+## 默认作用域入口
 
-新代码可以覆盖无参 `setup()`，在启动处执行 `ConfigModule.install(this)`、`CommandModule.install(this)`，随后通过 `commands().register(handler)` 等实例服务使用模块，无需每次传 Scope。
-完整可编译工程与构建命令见 [组件与注解 API](Annotations)。下面示例已显式选择 Klib 0.5.0。
+插件覆盖无参 `setup()`，在启动处执行 `ConfigModule.install(this)`、`CommandModule.install(this)`，随后通过 `commands().register(handler)` 等实例服务使用模块，无需每次传 Scope。
+完整可编译工程与构建命令见 [组件与注解 API](Annotations)。下面示例通过 `libraryVersion` 显式选择 Klib 版本。
 
 ## 1. 配置仓库
 
@@ -34,13 +34,13 @@ rootProject.name = "ExamplePlugin"
 
 ```kotlin
 plugins {
-    id("me.kzheart.klib") version "0.5.1"
+    id("me.kzheart.klib") version "<gradle-plugin-version>"
 }
 group = "com.example"
 version = "1.0.0"
 
 klib {
-    libraryVersion.set("0.5.0")
+    libraryVersion.set("<klib-version>")
     name("ExamplePlugin")
     main("com.example.plugin.ExamplePlugin")
     version(project.version.toString())
@@ -69,25 +69,42 @@ dependencies {
 package com.example.plugin;
 
 import me.kzheart.klib.KPlugin;
-import me.kzheart.klib.command.BukkitCommandRegistrar;
 import me.kzheart.klib.command.CommandModule;
-import me.kzheart.klib.scope.Scope;
 
 public final class ExamplePlugin extends KPlugin {
     @Override
-    protected void setup(Scope root) {
-        CommandModule.install(root,
-                BukkitCommandRegistrar.discover("exampleplugin"));
-        root.command("example", command -> command
-                .permission("exampleplugin.use")
-                .executes(context -> context.sender().sendMessage("Klib 已就绪")));
+    protected void setup() {
+        CommandModule.install(this);
+        commands().register(new ExampleCommands());
     }
 }
 ```
 
-`KPlugin` 已管理启用和关闭入口。实现 `setup`，不要覆盖 `onEnable` 或 `onDisable`。
+再创建 `src/main/java/com/example/plugin/ExampleCommands.java`：
 
-示例中的命令要求 `exampleplugin.use` 权限。两参数 `CommandModule.install` 使用默认命令消息；需要自定义消息时参见 [Lang](Lang) 和 [Command](Command)。
+```java
+package com.example.plugin;
+
+import me.kzheart.klib.command.annotation.Command;
+import me.kzheart.klib.command.annotation.Permission;
+import me.kzheart.klib.command.annotation.Route;
+import org.bukkit.command.CommandSender;
+
+@Command("example")
+@Permission("exampleplugin.use")
+public final class ExampleCommands {
+    @Route("")
+    public void run(CommandSender sender) {
+        sender.sendMessage("Klib 已就绪");
+    }
+}
+```
+
+`KPlugin` 已管理启用和关闭入口。覆盖无参 `setup()`，不要覆盖 `onEnable` 或 `onDisable`。
+`commands()`、`configs()`、`events()`、`tasks()` 注册的资源随插件关闭或重建自动释放。
+
+`CommandModule.install(this)` 按插件名发现 `plugin.yml` 中的命令并使用默认命令消息；命令要求
+`exampleplugin.use` 权限。注解规则见 [组件与注解](Annotations)，自定义消息见 [Lang](Lang) 和 [Command](Command)。
 
 ## 4. 构建并部署
 
@@ -109,4 +126,4 @@ gradle wrapper --gradle-version 9.6.1
 
 ## 5. 添加配置
 
-使用 [Config](Config) 中的 `ConfigModule.install(...)` 加载类型化配置；在 `src/main/resources/defaults/` 放置对应默认文件。需要重新建立资源时，可用 `config.onChange(root::rebuild)`，旧作用域的资源会先释放再重新安装。
+在 `setup()` 中调用 `ConfigModule.install(this)`，再用 `configs().load(Settings.class)` 加载标注了 `@ConfigFile` 的类型化配置，默认文件放在 `src/main/resources/defaults/`，详见 [Config](Config)。需要重新建立资源时，可用 `config.onChange(this::rebuild)`，旧资源会先释放再重新安装。

@@ -9,7 +9,7 @@ Remote Server。它是 Java 8 模块，和 Guard 的授权、实例绑定、风�
 
 Remote 不采集心跳、`latest.log`、根 Logger、其他插件 Logger 或平台级日志；没有版本查询，也没有
 `Redactor` 或平台自动脱敏。事件正文是否包含敏感内容由插件开发者负责，详见
-[Remote 安全边界](https://github.com/kzheart/klib/blob/klib-v0.4.0/docs/remote-security.md)。
+[Remote 安全边界](https://github.com/kzheart/klib/blob/main/docs/remote-security.md)。
 
 ## 接入
 
@@ -44,7 +44,7 @@ klib {
 
 ## 快速开始
 
-在初始化流程中建立客户端、异步交付器和当前插件专属 Logger，并安排释放。使用 `KPlugin` 时入口是 `setup(Scope root)`，不能覆盖其 final 的 `onEnable/onDisable`。
+在初始化流程中建立客户端、异步交付器和当前插件专属 Logger，并安排释放。使用 `KPlugin` 时入口是无参 `setup()`（需要 Scope 时用 `context().scope()`），不能覆盖其 final 的 `onEnable/onDisable`。
 
 下面是构造代码片段（KPlugin 实例上下文）：安装标识首次 `get()` 和交付队列初始化会访问磁盘；应在受控的后台初始化流程中运行，完成后再把资源交给活动 Scope。初始化期间若插件已经关闭，应立即释放刚创建的 delivery 和 logger。不要在主线程阻塞等待网络或磁盘操作。
 
@@ -83,7 +83,7 @@ RemoteLogger remote = RemoteLogger.builder("example.market", delivery)
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-remote:0.4.0")
+    implementation("me.kzheart.klib:klib-remote:<klib-version>")
 }
 ```
 
@@ -203,7 +203,7 @@ Contributor 不得在采集时读文件、访问网络或等待外部服务。
 `dispose()`；`RemoteLogger.dispose()` 会停止 Contributor 线程。`RemoteClient` 没有关闭方法。
 
 本模块没有旧诊断协议的兼容路由、兼容 shim 或导入器。旧版未校验诊断数据不会导入，也不得在 Remote
-中视为可信数据。协议细节见 [Remote 协议 v1](https://github.com/kzheart/klib/blob/klib-v0.4.0/docs/remote-protocol.md)。Remote 服务端实现和部署配置
+中视为可信数据。协议细节见 [Remote 协议 v1](https://github.com/kzheart/klib/blob/main/docs/remote-protocol.md)。Remote 服务端实现和部署配置
 不属于本公共 Java 客户端仓库。
 
 ## 示例说明

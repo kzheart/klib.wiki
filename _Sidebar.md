@@ -16,5 +16,4 @@
 - [Guard-API](Guard-API)
 - [故障排查](Troubleshooting)
 
-- [0.5.0 组件与注解](Annotations)
-- [0.5.0 验证记录](Annotation-Validation)
+- [组件与注解](Annotations)

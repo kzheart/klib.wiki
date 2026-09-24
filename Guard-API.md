@@ -1,6 +1,6 @@
 # klib-guard-api
 
-坐标：`me.kzheart.klib:klib-guard-api:0.2.0`
+坐标：`me.kzheart.klib:klib-guard-api:<guard-api-version>`
 许可证：Apache License 2.0
 
 `klib-guard-api` 只定义 Guard 门户与受保护商品之间的生命周期边界。商品使用它完成编译，真正运行时
@@ -23,7 +23,7 @@
 
 ```kotlin
 dependencies {
-    compileOnly("me.kzheart.klib:klib-guard-api:0.2.0")
+    compileOnly("me.kzheart.klib:klib-guard-api:<guard-api-version>")
     compileOnly("org.spigotmc:spigot-api:1.12.2-R0.1-20180712.012057-156") {
         isTransitive = false
     }

@@ -1,6 +1,6 @@
 # 构建与打包
 
-本页使用 `me.kzheart.klib` Gradle 插件 **0.5.1**，默认解析 Klib **0.4.0**。插件版本和库版本独立；使用已发布的 **0.5.0** 时，需显式设置 `libraryVersion.set("0.5.0")`。
+Gradle 插件版本与 Klib 库版本相互独立。插件内置的默认库版本可能落后于最新发布，建议始终通过 `libraryVersion.set(...)` 显式指定，版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 
 ## 仓库与基础配置
 
@@ -22,7 +22,7 @@
 
 ```kotlin
 klib {
-    libraryVersion.set("0.5.0")
+    libraryVersion.set("<klib-version>")
     modules {
         command()
         data {
@@ -78,8 +78,8 @@ dependencies {
 
 ```kotlin
 dependencies {
-    implementation("me.kzheart.klib:klib-core:0.5.0")
-    implementation("me.kzheart.klib:klib-config:0.5.0")
+    implementation("me.kzheart.klib:klib-core:<klib-version>")
+    implementation("me.kzheart.klib:klib-config:<klib-version>")
 }
 ```
 
