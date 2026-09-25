@@ -378,3 +378,9 @@ logger().warn("arena", "竞技场配置缺少出生点");
 ## 示例说明
 
 `repository`、`applyProfile`、`ArenaRuntime` 等由业务代码提供；示例中的业务方法不是 Klib API。 插件完整入口见 [快速开始](Getting-Started)。
+
+## 启动守卫
+
+`KPlugin.startup()` 可返回 `PluginStartup`。核心能力安装后先执行 `prepare()`，成功才调用 `setup()`；
+`setup()` 成功后调用 `started()`。任何阶段失败会调用 `failed(Throwable)` 并清理作用域，守卫自身也随作用域释放。
+默认不安装守卫；作用域重建时重新创建并执行。插件自动更新与配置迁移用法见 [Update](Update)。

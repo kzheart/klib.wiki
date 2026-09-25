@@ -37,3 +37,8 @@ Gradle 中的 `modules {}` 负责选择和打包依赖。需要运行时能力�
 
 - [Klib](https://github.com/kzheart/klib)
 - [Klib Gradle 插件](https://github.com/kzheart/klib-gradle-plugin)
+
+## 插件更新
+
+[Update 模块](Update) 支持管理员通过命令或聊天按钮确认更新，后台校验下载，下一次重启安装，
+并在业务初始化前完成登记配置的备份、迁移和校验。发布渠道由作者配置，可使用标准 HTTPS 源或自定义 Provider。

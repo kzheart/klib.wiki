@@ -309,3 +309,8 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 | Registry | `me.kzheart.klib.config.Registry` |
 | IntRange | `me.kzheart.klib.random.IntRange` |
 | DoubleRange | `me.kzheart.klib.random.DoubleRange` |
+
+## 插件升级中的配置迁移
+
+需要在插件业务初始化前统一备份、迁移和校验多个登记文件时，使用 [Update 模块](Update) 的 `ConfigUpgrade`。
+它复用 `_schema-version` 与 `MigrationRunner`；业务配置加载器应配置相同的迁移链。数据库与未登记文件不在该恢复范围内。

@@ -4,6 +4,7 @@
 - [构建与打包](Build)
 - [Core](Core)
 - [Config](Config)
+- [Update](Update)
 - [Lang](Lang)
 - [Command](Command)
 - [Item](Item)
