@@ -263,8 +263,3 @@ CommandModule.install(
 - [Config](Config)：语言文件提取、监听和原子重载。
 - [Command](Command)：复用语言管线显示错误与帮助。
 - [Hook](Hook)：PlaceholderAPI 等可选插件集成。
-
-## 更新操作按钮
-
-[Update 模块](Update) 复用富文本消息发送可点击命令按钮；颜色常量同时支持旧版枚举和现代 Bungee 类实现，
-避免在现代服务端降级为没有点击事件的纯文本。
