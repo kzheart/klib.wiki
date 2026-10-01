@@ -306,3 +306,12 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 | Registry | `me.kzheart.klib.config.Registry` |
 | IntRange | `me.kzheart.klib.random.IntRange` |
 | DoubleRange | `me.kzheart.klib.random.DoubleRange` |
+
+
+## 创建配置子节
+
+对底层 `YamlDocument` 的节点调用 `parent.createSection("transfer")`，在已存在的映射内创建空子节并返回视图。
+同名值会被替换；父节点和文档后续读取立即可见，`toYaml()` 包含新子节。键按原样处理，`"a.b"` 是单个键，不会拆成路径。
+当前节点缺失或不是映射时抛出带来源与路径的 `ConfigMappingException`，不会创建未关联的子节。
+替换会保留已有键节点及其注释；旧子视图仍引用旧节点，因此替换后需要重新读取。
+这是内存中的文档修改，不会自动保存到文件或触发配置重载监听。
