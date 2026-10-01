@@ -37,7 +37,7 @@ klib {
 
 - `core()`、`config()`、`lang()`、`command()`。
 - `item()`、`data()`、`ui()`、`script()`、`hook()`、`remote()`。
-- `data { json(); jdbc(); sqlite(); mysql() }`，只选择需要的后端。
+- `data { json(); jdbc(); sqlite(); mysql(); postgresql() }`，只选择需要的后端。
 - `compat()`、`compatV1_12()`、`compatV1_20()`、`compatV1_21()`、`compatV26()`。
 - `none()`：不选择 Klib 模块。
 
@@ -60,7 +60,7 @@ dependencies {
 
 普通 `implementation`、`runtimeOnly` 和 `compileOnly` 不会自动进入最终 JAR。使用 `modules {}` 后不需要重复声明 Klib `implementation`。
 
-选择 item 或 ui 时需要 CodeMC 仓库以解析 Item-NBT-API。Gson、SQLite JDBC 按宿主依赖处理；MySQL Connector/J 随显式选择的 mysql 后端加入。
+选择 item 或 ui 时需要 CodeMC 仓库以解析 Item-NBT-API。Gson、SQLite JDBC 按宿主依赖处理；MySQL Connector/J 随 `mysql()` 加入，pgJDBC 随 `postgresql()` 加入并自动重定位。
 
 ## 重定位与产物
 

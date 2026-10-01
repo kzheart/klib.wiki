@@ -37,3 +37,5 @@ Gradle 中的 `modules {}` 负责选择和打包依赖。需要运行时能力�
 
 - [Klib](https://github.com/kzheart/klib)
 - [Klib Gradle 插件](https://github.com/kzheart/klib-gradle-plugin)
+
+数据存储支持 JSON、SQLite、MySQL 与 PostgreSQL；接入与事务说明见 [Data](Data)。
