@@ -230,7 +230,7 @@ statements.registerShared(root, "myproduct", "custom-action", parser);
 KetherScriptEngine engine = new KetherScriptEngine(
         statements,
         interop,
-        root.syncExecutor());
+        BukkitScope.of(root).syncExecutor());
 ```
 
 `GuardKetherInterop` 同样支持双向共享：`registerShared(...)` 发布商品 action，门户发现的外部

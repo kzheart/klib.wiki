@@ -218,8 +218,13 @@ public final class DungeonMenu {
 
 ## 验证
 
+见 [自动化与真实 Minecraft 验证记录](validation/annotations-0.5.0.md)。
 
 ## 范围
 
 不引入全包扫描、自动注入、事务代理或通用 @Async。数据事务、物品 Builder、语言消息和外部插件能力继续使用现有显式 API。
 语言接口注解是可选后续方向，目前没有 @MessageKey 或 @Placeholder 接口代理。
+
+## 平台边界
+
+本文的 KPlugin、KContext、KComponent、命令与菜单注解入口属于 Bukkit/Paper。Velocity 使用 VelocityPlatform 和原生事件/命令 API；公共配置注解仍可复用。不将 Bukkit 组件声明为代理兼容。

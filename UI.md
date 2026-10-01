@@ -2,7 +2,6 @@
 
 `klib-ui` 用于构建物品栏菜单、分页、物品投放区和聊天输入流程。它把点击、拖拽、数字键、双击、关闭归还以及异步聊天事件集中在统一监听器中，业务代码只描述模型和动作。
 
-
 ## 会话菜单注解
 
 `Menus.install(plugin)` 创建绑定插件的服务；组件可使用 `Menus.install(context(), plugin)`。
@@ -10,7 +9,6 @@
 每个菜单对象保存自己的页码和筛选状态；`MenuClick.refresh()` 重新计算模型，原会话、物品栏和任务归属不变。
 底层 `MenuHolder.refresh(MenuModel)` 同样允许在标题、尺寸不变且不覆盖投放区的条件下更新模型。
 完整签名、列表容量和关闭约束见 [组件与注解](Annotations)。
-
 
 ## 接入模块
 
@@ -128,37 +126,21 @@ PromptSession<Integer> prompt = prompts.start(player, PromptSpec
         .invalidMessage("请输入正整数，或输入 cancel 取消")
         .build());
 
-prompt.completionSync().thenAcceptAsync(outcome -> {
+prompt.completionSync().thenAccept(outcome -> {
     if (outcome.status() == PromptStatus.ANSWERED && player.isOnline()) {
         int amount = outcome.value().get().intValue();
         openConfirmMenu(player, amount);
     }
-}, scope.syncExecutor());
+});
 ```
 
-同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。示例同时为消费结果的回调指定 `scope.syncExecutor()`，保证即使提示已经完成，后续玩家操作也在主线程执行。
+同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。`completionSync()` 会把完成结果切回作用域的同步调度器，适合继续访问玩家和打开菜单。
 
 ## 生命周期与错误边界
 
 - `MenuRenderer` 和 `BukkitChatPrompts` 都必须安装到 `Scope`。作用域关闭时监听器、打开的菜单、刷新任务和未完成提示会统一清理。
-- 菜单创建、打开、渲染和玩家背包操作必须在 Bukkit 主线程进行。`MenuRenderer.open(...)`、`MenuRenderer.render(...)` 和 `MenuHolder.refresh()` 会在入口断言主线程，从异步线程调用直接抛出 `IllegalStateException`；异步流程中先用 `scope.sync(...)` 或 `thenSync(...)` 切回主线程再开菜单。
+- 菜单创建、打开、渲染和玩家背包操作必须在 Bukkit 主线程进行。`MenuRenderer.open(...)`、`MenuRenderer.render(...)` 和 `MenuHolder.refresh()` 会在入口断言主线程，从异步线程调用直接抛出 `IllegalStateException`；异步流程中先用 `BukkitScope.of(scope).sync(...)` 或 `thenSync(...)` 切回主线程再开菜单。
 - `MenuSession` 关闭后会自动从安装它的父作用域摘除，因此长生命周期作用域中反复开关菜单不会累积已结束的会话。
 - 聊天解析器由异步聊天事件调用，只做纯解析；不要在解析器中访问世界、背包或其他主线程状态。
 - 点击动作抛出普通异常时，渲染器会记录错误并调用 `MenuErrorHandler`。可以在安装时提供统一的玩家提示，但错误处理器本身也应保持轻量。
 - 玩家在提示完成前可能下线；回调必须再次检查 `isOnline()`，且不要长期保存 `Player` 之外的可变菜单状态。
-
-
-## 示例说明
-
-`plugin`、`scope`、`player` 由调用方提供；`giveTool` 和 `openConfirmMenu` 是业务方法。 插件完整入口见 [快速开始](Getting-Started)。
-
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| MenuRenderer | `me.kzheart.klib.ui.MenuRenderer` |
-| DropZoneController | `me.kzheart.klib.ui.drop.DropZoneController` |
-| BukkitChatPrompts | `me.kzheart.klib.ui.prompt.BukkitChatPrompts` |
-| PromptSpec | `me.kzheart.klib.ui.prompt.PromptSpec` |
-| PromptSession | `me.kzheart.klib.ui.prompt.PromptSession` |
-| PromptStatus | `me.kzheart.klib.ui.prompt.PromptStatus` |

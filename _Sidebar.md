@@ -2,6 +2,7 @@
 
 - [快速开始](Getting-Started)
 - [构建与打包](Build)
+- [Platform](Platform)
 - [Core](Core)
 - [Config](Config)
 - [Lang](Lang)

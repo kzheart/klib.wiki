@@ -110,3 +110,13 @@ klib {
 产物为 `build/libs/<项目>-<版本>-guard.jar`，入口描述自动生成。不要将 Guard API 或 Core 打入商品包，不要将商品包直接放入 Bukkit 的 plugins 目录。
 
 普通插件需要 TabooLib 脚本互操作时使用 `ketherInterop(true)`；Guard 商品使用相同 DSL 开关，但通过门户 Broker 连接，具体代码见 [Script](Script)。
+
+## 平台选择
+
+公共内核为 `klib-platform`。Bukkit/Paper 的 `klib-core` 传递依赖 `klib-platform-bukkit`；
+配置、数据、lang-core 只依赖公共内核。Velocity 选择 `klib-platform-velocity`，并自行生成
+Velocity 插件声明，不使用只面向 Bukkit 的 plugin.yml 生成配置。
+具体生命周期、代码入口和依赖选择见 [Platform](Platform)。
+
+Velocity 的适配器与宿主使用同一份 Adventure 类型；最终 JAR 排除 net.kyori 依赖，不重定位该原生 API。
+Klib 和 SnakeYAML 仍按插件命名空间嵌入并重定位。

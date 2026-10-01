@@ -1,10 +1,10 @@
 # Config 模块
 
+状态：稳定公开模块
 模块名：`config`
 制品：`me.kzheart.klib:klib-config`
 
 `klib-config` 将类路径中的默认 YAML 提取到插件数据目录，并映射为 Java 8 POJO。它支持默认值合并、注释保留、文件监听、原子重载、版本迁移和目录型配置注册表。
-
 
 ## 配置声明与校验
 
@@ -12,7 +12,6 @@
 支持 `@Key` 字段映射、`@Range` 数值范围、`@Validate` 跨字段校验；失败沿用原子重载流程，保留旧值。
 `@Comment` 用于显式 `ConfigDefaults.yaml(Settings.class)` 默认 YAML 生成，不会自动写入现有文件。
 配置仍通过 ConfigDocument 读取，不自动注入业务字段。完整规则见 [组件与注解](Annotations)。
-
 
 ## 何时使用
 
@@ -35,10 +34,6 @@ klib {
     }
 }
 ```
-
-`ConfigModule.install(this)` 使用插件数据目录、插件类加载器和资源目录 `defaults`；需要其他目录或迁移提供器时，
-改用接收 `Scope` 的重载，此时通过 `context().scope()` 取得根作用域。没有 `@ConfigFile` 时可调用
-`configs().load(Settings.class, "config.yml")`。
 
 `config` 会自动带入 `core`。
 
@@ -174,7 +169,8 @@ config.onChange(() -> {
 
 生产文件源会监听文件变化。只有内容修订发生改变时，文件监听触发的重载才通知监听器；显式调用 `reload()` 或 `reloadAsync()` 时，即使内容没有变化也会通知。
 
-`KPlugin` 已提供同步调度能力，所以配置变更监听器会排到 Bukkit 主线程。没有安装调度能力的独立 `Scope` 会在触发重载的线程直接运行监听器。
+`klib-config` 仅依赖平台内核。`ConfigModule.install(PluginEnvironment)` 可接收 KPlugin 或 VelocityPlatform。
+监听器通过 `CallbackExecutor` 能力调度：KPlugin 安装的实现投递到 Bukkit 主线程；VelocityPlatform 安装的实现使用代理后台调度。没有安装该能力的独立 Scope 在触发重载的线程执行监听器。
 
 ### 重建资源图
 
@@ -299,13 +295,4 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 - [Core](Core)：配置文档的作用域与主线程调度来源。
 - [Lang](Lang)：使用同一配置基础设施维护语言文件。
 - [Command](Command)：内置 `reload` 命令可等待 `reloadAsync()`。
-
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| ConfigModule | `me.kzheart.klib.config.ConfigModule` |
-| ConfigDocument | `me.kzheart.klib.config.api.ConfigDocument` |
-| Registry | `me.kzheart.klib.config.Registry` |
-| IntRange | `me.kzheart.klib.random.IntRange` |
-| DoubleRange | `me.kzheart.klib.random.DoubleRange` |
+- 完整接线方式见本页“快速开始”。
