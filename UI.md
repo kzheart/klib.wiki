@@ -126,15 +126,15 @@ PromptSession<Integer> prompt = prompts.start(player, PromptSpec
         .invalidMessage("请输入正整数，或输入 cancel 取消")
         .build());
 
-prompt.completionSync().thenAccept(outcome -> {
+prompt.completionSync().thenAcceptAsync(outcome -> {
     if (outcome.status() == PromptStatus.ANSWERED && player.isOnline()) {
         int amount = outcome.value().get().intValue();
         openConfirmMenu(player, amount);
     }
-});
+}, BukkitScope.of(scope).syncExecutor());
 ```
 
-同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。`completionSync()` 会把完成结果切回作用域的同步调度器，适合继续访问玩家和打开菜单。
+同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。回调显式指定 `BukkitScope.of(scope).syncExecutor()`，保证即使提示已经完成，后续玩家操作仍在主线程执行。
 
 ## 生命周期与错误边界
 
@@ -144,3 +144,18 @@ prompt.completionSync().thenAccept(outcome -> {
 - 聊天解析器由异步聊天事件调用，只做纯解析；不要在解析器中访问世界、背包或其他主线程状态。
 - 点击动作抛出普通异常时，渲染器会记录错误并调用 `MenuErrorHandler`。可以在安装时提供统一的玩家提示，但错误处理器本身也应保持轻量。
 - 玩家在提示完成前可能下线；回调必须再次检查 `isOnline()`，且不要长期保存 `Player` 之外的可变菜单状态。
+
+## 示例说明
+
+`plugin`、`scope`、`player` 由调用方提供；`giveTool` 和 `openConfirmMenu` 是业务方法。 插件完整入口见 [快速开始](Getting-Started)。
+
+## 类型导入
+
+| 类型 | 全限定名 |
+| --- | --- |
+| MenuRenderer | `me.kzheart.klib.ui.MenuRenderer` |
+| DropZoneController | `me.kzheart.klib.ui.drop.DropZoneController` |
+| BukkitChatPrompts | `me.kzheart.klib.ui.prompt.BukkitChatPrompts` |
+| PromptSpec | `me.kzheart.klib.ui.prompt.PromptSpec` |
+| PromptSession | `me.kzheart.klib.ui.prompt.PromptSession` |
+| PromptStatus | `me.kzheart.klib.ui.prompt.PromptStatus` |

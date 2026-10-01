@@ -349,3 +349,16 @@ root.scope("arena", arena -> {
 - [Config](Config)：可重载类型化配置。
 - [Lang](Lang)：命令消息、帮助和富文本输出。
 - 完整命令树的组成方式见本页“构建命令树”。
+
+## 示例说明
+
+`giveCoins`、`give`、`knownIds`、`configureArenaCommand` 等由业务代码实现。 插件完整入口见 [快速开始](Getting-Started)。
+
+## 类型导入
+
+| 类型 | 全限定名 |
+| --- | --- |
+| Arg | `me.kzheart.klib.command.Arg` |
+| Arguments | `me.kzheart.klib.command.Arguments` |
+| CommandModule | `me.kzheart.klib.command.CommandModule` |
+| CommandBuiltins | `me.kzheart.klib.command.CommandBuiltins` |

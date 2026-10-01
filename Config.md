@@ -35,7 +35,7 @@ klib {
 }
 ```
 
-`config` 会自动带入 `core`。
+`config` 只会传递引入 `klib-platform`，不再依赖 Bukkit core。需要 KPlugin 时显式依赖 klib-core。
 
 直接依赖的高级用法：
 
@@ -296,3 +296,13 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 - [Lang](Lang)：使用同一配置基础设施维护语言文件。
 - [Command](Command)：内置 `reload` 命令可等待 `reloadAsync()`。
 - 完整接线方式见本页“快速开始”。
+
+## 类型导入
+
+| 类型 | 全限定名 |
+| --- | --- |
+| ConfigModule | `me.kzheart.klib.config.ConfigModule` |
+| ConfigDocument | `me.kzheart.klib.config.api.ConfigDocument` |
+| Registry | `me.kzheart.klib.config.Registry` |
+| IntRange | `me.kzheart.klib.random.IntRange` |
+| DoubleRange | `me.kzheart.klib.random.DoubleRange` |
