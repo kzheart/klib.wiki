@@ -1,6 +1,6 @@
 # klib-script
 
-`klib-script` 提供一个 Java 8 Kether 运行时，让插件把条件、奖励和流程编排放进配置，同时用受控的宿主服务连接消息、命令、权限和占位符。它适合短小的业务脚本，不用于执行任意 Java 代码。
+`klib-script` 提供一个 Java 8 Kether 运行时，让插件把条件、奖励和流程编排放进配置，同时用受控的宿主服务连接消息、命令、权限和占位符。配置脚本由插件管理员维护；JEXL 表达式可以访问显式放入变量的对象。
 
 ## 接入模块
 
@@ -11,6 +11,8 @@ klib {
     modules {
         script()
     }
+    relocate("org.apache.commons.jexl3", "jexl3")
+    relocate("org.apache.commons.logging", "commonslogging")
 }
 ```
 
@@ -31,7 +33,7 @@ dependencies {
 }
 ```
 
-Kether 解析核心已经包含在 `klib-script` 中，没有额外运行时库。其移植来源和许可证见 [第三方说明](https://github.com/kzheart/klib/blob/main/THIRD_PARTY_NOTICES.md)。`me.kzheart.klib.script.kether.core` 包中，只有注册完整 Kether 语句所需的类型（`QuestActionParser`、`QuestReader`、`ParsedAction`、`QuestAction`、`QuestContext`）属于对外使用面，见[注册完整 Kether 解析器](#注册完整-kether-解析器)；其余为移植而来的解析器内部实现，普通插件不应依赖，也不应假定其结构稳定。
+Kether 解析核心已经包含在 `klib-script` 中。`calc` / `invoke` 通过传递运行时依赖使用 Apache Commons JEXL 与 Commons Logging；构建插件会打包它们，请使用上面的显式重定位避免与同服插件冲突。手动打包也必须包含并重定位这两个依赖。其移植来源和许可证见仓库的 `THIRD_PARTY_NOTICES.md`。`me.kzheart.klib.script.kether.core` 包中，只有注册完整 Kether 语句所需的类型（`QuestActionParser`、`QuestReader`、`ParsedAction`、`QuestAction`、`QuestContext`）属于对外使用面，见[注册完整 Kether 解析器](#注册完整-kether-解析器)；其余为移植而来的解析器内部实现，普通插件不应依赖，也不应假定其结构稳定。
 
 ## 执行脚本与条件
 
@@ -62,6 +64,34 @@ engine.evalCondition("gte &level 10", context)
 
 引擎会安装变量、比较、逻辑、算术、条件、列表和延迟等内置语句。`tell`、`command`、`papi`、`perm` 等语句只有在上下文中提供相应宿主服务时才能运行。
 
+## 嵌套动作、分支与表达式
+
+`tell`、`colored` / `color`、`inline` / `function` 的参数可以是文字、`&变量`、`*字面量`、代码块或另一个动作。带引号的参数始终是文字；已注册动作的语法错误会抛出，独立位置的未知语句仍然报错。
+
+```text
+tell colored inline *"&aLevel up! &f{{ &level }}!"
+case &level [
+  when <= 15 -> calc "level * 2 + 7"
+  when <= 30 -> calc "level * 5 - 38"
+  else calc "level * 9 - 158"
+]
+```
+
+`colored` 支持传统 `&` 颜色和格式代码、`&#RRGGBB` 与 `&x&R&R&G&G&B&B`。`inline` 顺序执行 `{{ 脚本 }}`，并保留 `${name}` 与 `{{ name }}` 变量简写。嵌套脚本共用求值深度限制；错误会向外传播。
+
+`case` 只求值输入一次，按顺序选择第一个满足条件的分支；仅执行选中的分支体，无匹配且无 `else` 时返回 `null`。分支分隔符为 `->` 或 `then`，省略比较符时按推断类型后的相等判断。条件可写为 `[ 条件一 条件二 ]`，普通比较对各条件取“或”；`in` / `contains` 的多条件组成列表。支持 `==` / `is`、`!=` / `!is` / `not`、`=!` / `is!`（不转换类型）、`=!!` / `is!!`（同一对象）、`=?` / `is?`（忽略大小写）、`>` / `gt`、`>=` / `gte`、`<` / `lt`、`<=` / `lte`、`in` 和 `contains` / `has`。
+
+`calc` / `calculate` 使用 JEXL 表达式，`invoke` 使用 JEXL 脚本。静态表达式在解析阶段编译；`dynamic` 后接受嵌套动作，运行时将结果编译求值：
+
+```text
+calc dynamic inline "{{ &level }} * 2"
+invoke "var doubled = level * 2; return doubled;"
+```
+
+JEXL 读取当前帧与 `ScriptContext` 的变量，不自动注入服务器、控制台或插件对象。`invoke` 中的局部赋值不写回 `ScriptContext`。异步参数完成后的消息和后续动作通过引擎指定的 continuation executor 执行；默认构造器遇到异步续接会明确失败，宿主必须按下文注入正确的线程调度。
+
+底层解析器可用 `QuestReader.nextValue()` 接受动作或字面量参数，用 `nextParsedAction()` 保持严格动作解析。二者都不会吞掉已识别动作内部的错误。
+
 ## 向脚本暴露受控能力
 
 通过 `ScriptContext.Builder.service(...)` 安装最小能力，而不是把插件主类或数据库连接直接放进变量：
@@ -70,7 +100,7 @@ engine.evalCondition("gte &level 10", context)
 ScriptContext context = ScriptContext.builder()
         .sender(player)
         .service(MessageSink.class, (sender, message) ->
-                scope.sync(() -> player.sendMessage(message)))
+                player.sendMessage(message))
         .build();
 
 engine.eval("tell 任务已完成", context);
@@ -208,13 +238,22 @@ TabooLib action 会导入商品注册表。差异在于 action 解析结果只�
 Kether parser、action 和 frame 始终留在商品类加载器内。商品 Scope 关闭会撤销全部发布与导入、
 清除句柄并取消未完成的 future，因此旧 generation 不能继续调用新版本商品。
 
+商品 action 的完成值也受类加载器边界约束：字符串、基础数值和安全的父加载器对象可直接返回，
+集合、Map 与数组会递归检查并复制；商品私有 DTO 会被拒绝，避免外部插件通过返回值长期持有已卸载
+商品的 ClassLoader。门户最多同时保留 4096 个待外部释放的解析句柄，并在 action facade 被回收或
+商品关闭时释放。
+
+新版 Klib OpenContainer 在撤销 action 时会携带 owner，门户只允许原发布者撤销。旧版两参数
+`kether_remove_action` 无法证明调用者身份，因此仅在 owner 容器消失后由发现循环清理，不允许一个
+仍在线的冲突插件借清理请求撤销别人的路由。
+
 构建时 `klib-script` 必须保持商品私有 relocation，`klib-guard-api` 与 `klib-core` 则由 Guard
 父加载器提供。启用 Gradle DSL `ketherInterop(true)` 的 Guard 商品应生成协议 marker，而不能包含
 `plugin.yml` 或商品级 TabooLib Bukkit 主类。
 
 共享 action 应使用插件独占 namespace，例如 `myplugin` 或 `myplugin.shop`。TabooLib 的移除协议不携带 owner；多个插件覆盖同一个 `namespace:name` 后，任一插件注销都可能删除当前生效项。因此不要默认发布到 `kether`、`global` 或统一的 `klib` namespace。
 
-互操作按 OpenContainer channel 能力工作，不锁定精确 TabooLib 构建版本。插件类加载器级热卸载仍受 TabooLib 容器缓存限制；配置和 Scope 重建受支持，替换插件 JAR 后应重启服务器。
+互操作按 OpenContainer channel 能力工作，不锁定精确 TabooLib 构建版本。当前协议测试基线为 6.2.4 和 6.3.0。插件类加载器级热卸载仍受 TabooLib 容器缓存限制；配置和 Scope 重建受支持，替换插件 JAR 后应重启服务器。
 
 ## 错误、缓存与生命周期
 
@@ -225,16 +264,4 @@ Kether parser、action 和 frame 始终留在商品类加载器内。商品 Scop
 - `TabooLibKetherInterop` 必须安装在不短于 shared action 的 Scope 中；关闭时会先停止接收协议调用，再清除远端注册和容器引用。
 - 脚本应设置来源、长度和业务复杂度上限；运行时已有动作数、嵌套深度和缓存大小保护，但这不能代替调用方的权限与资源限制。
 
-
-## 示例说明
-
-`scope`、`player`、`plugin` 由调用方提供；`mainThread` 是同步调度执行器。 插件完整入口见 [快速开始](Getting-Started)。
-
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| MessageSink | `me.kzheart.klib.script.MessageSink` |
-| TabooLibKetherInterop | `me.kzheart.klib.script.TabooLibKetherInterop` |
-| GuardKetherInterop | `me.kzheart.klib.script.GuardKetherInterop` |
-| QuestActionParser（完整语法解析器） | `me.kzheart.klib.script.kether.core.QuestActionParser` |
+仓库中的 `klib-script` 测试覆盖内置动作、异步续接、错误定位、编译缓存和 OpenContainer 互操作，可作为扩展语句行为的事实来源。
