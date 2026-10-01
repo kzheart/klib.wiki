@@ -60,6 +60,8 @@ dependencies {
 
 普通 `implementation`、`runtimeOnly` 和 `compileOnly` 不会自动进入最终 JAR。使用 `modules {}` 后不需要重复声明 Klib `implementation`。
 
+Kotlin 项目需要自行应用 Kotlin JVM 编译插件，并把所选版本的 `kotlin-stdlib` 显式加入 `klibEmbedded`。使用 Gradle 插件 0.6.1 或更新版本时，可用 `relocate("kotlin", "kotlin")` 将标准库隔离到项目的 `libs.kotlin`；0.6.1 修复了单段包名重复重定位导致的类路径错误。Java 与 Kotlin 的 JVM 目标版本应一致。
+
 选择 item 或 ui 时需要 CodeMC 仓库以解析 Item-NBT-API。Gson、SQLite JDBC 按宿主依赖处理；MySQL Connector/J 随 `mysql()` 加入，pgJDBC 随 `postgresql()` 加入并自动重定位。
 
 ## 重定位与产物
