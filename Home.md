@@ -24,7 +24,7 @@ Klib 是面向 Bukkit、Spigot、Paper 与 Velocity 的模块化基础库。公�
 | [UI](UI) | 物品栏菜单、分页、投放区和聊天输入 |
 | [Script](Script) | Kether 嵌套动作、case 分支、JEXL 计算、自定义语句和互操作 |
 | [Hook](Hook) | Vault、PlayerPoints、XConomy、PlaceholderAPI，以及消耗与奖励 |
-| [Compat](Compat) | 版本实现选择和能力查询 |
+| [Compat](Compat) | 版本实现选择、能力查询和数据包侧边栏 |
 | [Remote](Remote) | 日志、Incident 和异步交付 |
 | [Guard-API](Guard-API) | Guard 商品的公开生命周期契约 |
 
