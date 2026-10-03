@@ -276,3 +276,21 @@ Velocity 通过 `LanguageModule.install(scope, dataDirectory, classLoader, local
 Velocity 接收者使用 `MessageRecipient.of(commandSource, isConsole)`，明确传入是否为控制台，
 不要依赖 Bukkit CommandSender 的自动识别。支持聊天、动作栏、标题、持续三秒的 BossBar、文本悬停和点击动作；
 物品/实体悬停当前会显式拒绝。代理产物使用宿主提供的 Adventure，不打包或重定位其类型。
+
+## Paper 宿主 Adventure
+
+`BukkitAdventure` 处理 Paper 原生组件与插件内嵌组件的类加载隔离。`parse` 返回宿主组件的 `Object`，
+`miniMessage`、`plain` 与 `legacy` 将内容转成文本；调用方不要把该对象强转成内嵌的 Adventure 类型。
+
+```java
+import me.kzheart.klib.lang.BukkitAdventure;
+
+String plain = BukkitAdventure.plain(BukkitAdventure.parse("<gold>欢迎</gold>"));
+BukkitAdventure.actionbar(player, "<green>完成</green>");
+BukkitAdventure.book(player, "说明", "服务器", pages);
+```
+
+`displayName`、`lore` 读取物品的原生组件；`inventory` 创建组件标题的物品栏，可作为 UI 的
+`MenuInventoryFactory`。这些游戏对象操作要求主线程，纯文本序列化不访问服务器可变状态。
+`available()` 只检查宿主是否提供 Adventure；具体能力仍取决于 Paper API。旧版 Bukkit 缺少宿主组件时
+会明确失败，不会尝试把重定位后的类型传给服务器。反射同时处理泛型擦除后的序列化方法。
