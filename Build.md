@@ -2,6 +2,12 @@
 
 Gradle 插件版本与 Klib 库版本相互独立。插件内置的默认库版本可能落后于最新发布，建议始终通过 `libraryVersion.set(...)` 显式指定，版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 
+## 正式发布依赖
+
+发布和部署业务插件时，`libraryVersion` 指向 Maven Central 已发布的版本。新增库功能应先发布新版本，再升级插件依赖；CI 与部署构建无需 Klib 源码目录，不通过 `includeBuild` 或 `mavenLocal` 替换正式依赖。
+
+Klib 仓库自身验证发布制品的本地 Maven 任务属于库的发布检查，不能代替业务插件从正式仓库解析依赖的验证。
+
 ## 仓库与基础配置
 
 完整的 `settings.gradle.kts`、Spigot API 和插件入口配置见 [快速开始](Getting-Started)。插件解析仓库位于 `pluginManagement.repositories`，普通依赖仓库位于 `dependencyResolutionManagement.repositories`，两者需要分别配置。

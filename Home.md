@@ -4,6 +4,8 @@ Klib 是面向 Bukkit、Spigot 和 Paper 插件的 Java 8 模块化基础库。
 
 [组件与注解 API](Annotations) 提供默认作用域、功能组件和各模块声明入口。版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 
+命令可通过 `@Command(value = "mail", help = true)` 自动生成分页帮助；主命令显示帮助、GUI 使用 `open` 子命令的声明见 [Command](Command#自动帮助与主命令入口)。
+
 ## 开始使用
 
 - [快速开始](Getting-Started)：创建插件、安装模块并构建 JAR。
