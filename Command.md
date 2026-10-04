@@ -106,7 +106,7 @@ protected void setup() {
     Arg<Player> target = Arguments.player("target");
     Arg<Integer> amount = Arguments.integer("amount", 1, 64);
 
-    BukkitScope.of(root).command("coins", command -> {
+    root.command("coins", command -> {
         command.description("金币管理")
                 .permission("myplugin.coins");
 
@@ -329,7 +329,7 @@ root.scope("arena", arena -> {
 
 - Bukkit 命令注册必须在服务器主线程执行；从异步线程调用会失败。
 - 注销若从非主线程触发，模块会调度回主线程并等待完成；无法安全调度时会显式失败。
-- Bukkit 命令处理器通常运行在主线程。处理器中不要执行数据库、网络或大文件 I/O；使用 `BukkitScope.of(scope).async(...).thenSync(...)`。
+- Bukkit 命令处理器通常运行在主线程。处理器中不要执行数据库、网络或大文件 I/O；使用 `scope.async(...).thenSync(...)`。
 - 异步工作完成后，只有回到主线程才能修改玩家、世界或背包。
 - 自定义 `CompletionStage` 用于内置异步重载时，应确保完成回调能够安全发送 Bukkit 消息；Config 的 `reloadAsync()` 在 `KPlugin` 环境中会在主线程监听器完成后结束。
 - 命令能力、注册与语言管线都必须在所属作用域仍打开时使用。
@@ -349,19 +349,6 @@ root.scope("arena", arena -> {
 - [Config](Config)：可重载类型化配置。
 - [Lang](Lang)：命令消息、帮助和富文本输出。
 - 完整命令树的组成方式见本页“构建命令树”。
-
-## 示例说明
-
-`giveCoins`、`give`、`knownIds`、`configureArenaCommand` 等由业务代码实现。 插件完整入口见 [快速开始](Getting-Started)。
-
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| Arg | `me.kzheart.klib.command.Arg` |
-| Arguments | `me.kzheart.klib.command.Arguments` |
-| CommandModule | `me.kzheart.klib.command.CommandModule` |
-| CommandBuiltins | `me.kzheart.klib.command.CommandBuiltins` |
 
 ## Unicode 命令标签
 

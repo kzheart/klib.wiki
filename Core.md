@@ -1,14 +1,10 @@
 # Core 模块
 
-状态：稳定公开模块
 模块名：`core`
 制品：`me.kzheart.klib:klib-core`
 
-`klib-core` 是 Bukkit/Paper 的接入入口，传递引入 `klib-platform-bukkit` 和 `klib-platform`。
-`KPlugin`、组件、Bukkit 事件和 tick 调度属于 Bukkit 适配；`Scope`、日志与资源生命周期属于公共内核。
-Velocity 使用独立适配，见 [Platform](Platform)。
+`klib-core` 是所有 Klib 插件的生命周期底座。它提供 `KPlugin`、可组合的 `Scope`、与作用域绑定的 Bukkit 事件和任务，以及统一日志。其他大多数模块都会间接引入它。
 
-高级片段使用 `BukkitScope` 时需导入 `me.kzheart.klib.platform.bukkit.BukkitScope`。公共 `Scope` 只提供生命周期、能力和配置，不提供 Bukkit 事件、命令或主线程方法。
 
 ## 默认作用域与组件
 
@@ -20,6 +16,7 @@ Java 类型通过显式 import 引入，正文使用简单类名；嵌套类型�
 事件通过 `events().register(Listener)` 复用 Bukkit `@EventHandler`，固定任务通过 `tasks().register(instance)` 读取 `@Every`。
 没有自动扫描、注入或隐式线程切换。完整签名、线程和释放规则见 [组件与注解](Annotations)。
 
+
 ## 何时使用
 
 以下情况应直接使用 Core：
@@ -30,7 +27,7 @@ Java 类型通过显式 import 引入，正文使用简单类名；嵌套类型�
 - 希望用简洁的 DSL 注册 Bukkit 事件；
 - 正在实现一个可被其他模块发现的作用域能力。
 
-通过 Bukkit Gradle 插件接入时由插件选择入口模块。直接依赖 `config`、`data`、`lang-core` 只会引入平台内核；需要 `KPlugin` 时显式依赖 `klib-core`。
+即使只选择其他 Klib 模块，也无需重复声明 `core`；Gradle 插件会从模块依赖图中自动补齐它。
 
 ## 接入
 
@@ -151,16 +148,16 @@ config.onChange(root::rebuild);
 
 ## 事件
 
-插件和组件中优先使用 `events().on(...)`。高级场景中，Bukkit 能力通过 `BukkitScope.of(scope)` 访问：
+最常用的事件注册形式是 `Scope.on`：
 
 ```java
-BukkitScope.of(root).on(BlockBreakEvent.class, event -> handleBreak(event));
+root.on(BlockBreakEvent.class, event -> handleBreak(event));
 ```
 
 需要控制 Bukkit 事件参数时使用完整重载：
 
 ```java
-BukkitScope.of(root).on(
+root.on(
         BlockBreakEvent.class,
         EventPriority.HIGH,
         true,
@@ -178,9 +175,9 @@ BukkitScope.of(root).on(
 `after` 和 `every` 使用 Bukkit 同步调度器：
 
 ```java
-BukkitScope.of(root).after(Ticks.of(1), () -> logger().info("next tick"));
+root.after(Ticks.of(1), () -> logger().info("next tick"));
 
-BukkitScope.of(root).every(Ticks.seconds(5), () -> updateOnlinePlayers());
+root.every(Ticks.seconds(5), () -> updateOnlinePlayers());
 ```
 
 `every` 的周期至少为 1 tick；`after` 可以使用 0 tick。它们返回 `TaskHandle`，可通过 `cancel()` 提前取消。一次性任务完成后会自动从作用域中移除，避免在长生命周期作用域里累积句柄。
@@ -188,7 +185,7 @@ BukkitScope.of(root).every(Ticks.seconds(5), () -> updateOnlinePlayers());
 ### 异步计算后回主线程
 
 ```java
-BukkitScope.of(root).async(() -> repository.loadPlayer(playerId))
+root.async(() -> repository.loadPlayer(playerId))
         .thenSync(profile -> applyProfile(player, profile))
         .onError(error -> logger().error("读取玩家数据失败", error));
 ```
@@ -199,24 +196,24 @@ BukkitScope.of(root).async(() -> repository.loadPlayer(playerId))
 
 ### 从任意线程回主线程
 
-`BukkitScope.of(scope).sync(Runnable)` 把任务投递到服务器主线程的下一 tick，可以从任意线程调用，是"回主线程"的官方入口：
+`Scope.sync(Runnable)` 把任务投递到服务器主线程的下一 tick，可以从任意线程调用，是"回主线程"的官方入口：
 
 ```java
-BukkitScope.of(root).sync(() -> player.sendMessage("数据已加载"));
+root.sync(() -> player.sendMessage("数据已加载"));
 ```
 
-它返回 `TaskHandle`，可提前取消；作用域关闭后已排队的任务不再执行。等价的旧写法是 `BukkitScope.of(root).after(Ticks.of(0), ...)`，新代码请使用 `sync`。
+它返回 `TaskHandle`，可提前取消；作用域关闭后已排队的任务不再执行。等价的旧写法是 `root.after(Ticks.of(0), ...)`，新代码请使用 `sync`。
 
 ### 桥接 CompletionStage
 
-`klib-data`、`klib-script` 和 `klib-remote` 返回 JDK `CompletionStage`。**它的 `thenApply`、`thenAccept` 等非 `Async` 回调运行在完成该阶段的线程（JDBC、文件 I/O 或诊断线程），不会自动切回主线程**，在其中直接调用 Bukkit API 是典型的崩溃来源。
+`klib-data`、`klib-script` 和 `klib-remote` 返回 JDK `CompletionStage`。**它的 `thenApply`、`thenAccept` 等非 `Async` 回调可能由完成阶段的线程执行，也可能在注册回调时直接执行，不保证在 Bukkit 主线程运行**，在其中直接调用 Bukkit API 是典型的崩溃来源。
 
-`BukkitScope.of(scope).syncExecutor()` 返回投递到主线程的 `Executor`，可直接与 JDK 组合子搭配：
+`Scope.syncExecutor()` 返回投递到主线程的 `Executor`，可直接与 JDK 组合子搭配：
 
 ```java
 storage.get("profile", playerId)
         .thenAcceptAsync(value -> player.sendMessage("等级 " + decodeLevel(value)),
-                BukkitScope.of(root).syncExecutor());
+                root.syncExecutor());
 ```
 
 `AsyncTasks` 提供更短的写法，并在作用域关闭后自动跳过回调、把 `CompletionException` 解包后交给错误回调：
@@ -247,7 +244,7 @@ public void loadAndApply(final Player player) {
 }
 ```
 
-需要多步组合又不想每步都传执行器时，用 `AsyncTasks.onSync(stage, scope)` 得到一个在主线程完成的等价阶段，之后的非 `Async` 回调即运行在主线程。
+多步组合中，每个访问 Bukkit 状态的回调都显式使用 `scope.syncExecutor()`。即使阶段由 `AsyncTasks.onSync(stage, scope)` 在主线程完成，完成后从其他线程追加非 `Async` 回调，也不能保证该回调在主线程运行。
 
 ## 冷却
 
@@ -361,7 +358,7 @@ logger().warn("arena", "竞技场配置缺少出生点");
 - `KPlugin.setup`、Bukkit 命令注册以及绝大多数 Bukkit API 操作应在服务器主线程完成。
 - `after`、`every`、`sync`、`thenSync` 和 `onError` 的回调运行在同步调度器；`async` 的供应器不在主线程。
 - 不要在 `async` 供应器中读写世界、实体、背包等要求主线程的 Bukkit 状态；先完成纯 I/O 或计算，再在 `thenSync` 中应用结果。
-- JDK `CompletionStage` 的 `thenApply`/`thenAccept`/`thenCompose` 等非 `Async` 回调运行在完成该阶段的线程，**不是主线程**；触碰 Bukkit 状态前必须经 `BukkitScope.of(scope).sync`、`BukkitScope.of(scope).syncExecutor()` 或 `AsyncTasks` 切回主线程。
+- JDK `CompletionStage` 的非 `Async` 回调不保证在 Bukkit 主线程执行；触碰 Bukkit 状态前必须经 `Scope.sync`、`Scope.syncExecutor()` 或 `AsyncTasks` 切回主线程。
 - Bukkit 事件处理器运行在哪个线程由事件本身决定；异步事件的处理器不会自动切回主线程。
 - `Scope` 的生命周期操作会串行化，但不要并发触发同一作用域的 `rebuild`、`close` 或资源注册。
 - 作用域关闭后，再注册资源、加载能力或访问已关闭的模块运行时会失败。
@@ -379,4 +376,7 @@ logger().warn("arena", "竞技场配置缺少出生点");
 - [Config](Config)：类型化 YAML、热重载与迁移。
 - [Lang](Lang)：可重载消息目录与 Bukkit 消息路由。
 - [Command](Command)：由作用域持有的类型化命令树。
-- 完整接线方式见本页“快速开始”。
+
+## 示例说明
+
+`repository`、`applyProfile`、`ArenaRuntime` 等由业务代码提供；示例中的业务方法不是 Klib API。 插件完整入口见 [快速开始](Getting-Started)。

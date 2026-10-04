@@ -131,34 +131,20 @@ prompt.completionSync().thenAcceptAsync(outcome -> {
         int amount = outcome.value().get().intValue();
         openConfirmMenu(player, amount);
     }
-}, BukkitScope.of(scope).syncExecutor());
+}, scope.syncExecutor());
 ```
 
-同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。回调显式指定 `BukkitScope.of(scope).syncExecutor()`，保证即使提示已经完成，后续玩家操作仍在主线程执行。
+同一玩家启动新提示会取消旧提示。框架会取消对应聊天消息，不会让业务插件再维护 `AsyncPlayerChatEvent` 监听器。示例同时为消费结果的回调指定 `scope.syncExecutor()`，保证即使提示已经完成，后续玩家操作也在主线程执行。
 
 ## 生命周期与错误边界
 
 - `MenuRenderer` 和 `BukkitChatPrompts` 都必须安装到 `Scope`。作用域关闭时监听器、打开的菜单、刷新任务和未完成提示会统一清理。
-- 菜单创建、打开、渲染和玩家背包操作必须在 Bukkit 主线程进行。`MenuRenderer.open(...)`、`MenuRenderer.render(...)` 和 `MenuHolder.refresh()` 会在入口断言主线程，从异步线程调用直接抛出 `IllegalStateException`；异步流程中先用 `BukkitScope.of(scope).sync(...)` 或 `thenSync(...)` 切回主线程再开菜单。
+- 菜单创建、打开、渲染和玩家背包操作必须在 Bukkit 主线程进行。`MenuRenderer.open(...)`、`MenuRenderer.render(...)` 和 `MenuHolder.refresh()` 会在入口断言主线程，从异步线程调用直接抛出 `IllegalStateException`；异步流程中先用 `scope.sync(...)` 或 `thenSync(...)` 切回主线程再开菜单。
 - `MenuSession` 关闭后会自动从安装它的父作用域摘除，因此长生命周期作用域中反复开关菜单不会累积已结束的会话。
 - 聊天解析器由异步聊天事件调用，只做纯解析；不要在解析器中访问世界、背包或其他主线程状态。
 - 点击动作抛出普通异常时，渲染器会记录错误并调用 `MenuErrorHandler`。可以在安装时提供统一的玩家提示，但错误处理器本身也应保持轻量。
 - 玩家在提示完成前可能下线；回调必须再次检查 `isOnline()`，且不要长期保存 `Player` 之外的可变菜单状态。
 
-## 示例说明
-
-`plugin`、`scope`、`player` 由调用方提供；`giveTool` 和 `openConfirmMenu` 是业务方法。 插件完整入口见 [快速开始](Getting-Started)。
-
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| MenuRenderer | `me.kzheart.klib.ui.MenuRenderer` |
-| DropZoneController | `me.kzheart.klib.ui.drop.DropZoneController` |
-| BukkitChatPrompts | `me.kzheart.klib.ui.prompt.BukkitChatPrompts` |
-| PromptSpec | `me.kzheart.klib.ui.prompt.PromptSpec` |
-| PromptSession | `me.kzheart.klib.ui.prompt.PromptSession` |
-| PromptStatus | `me.kzheart.klib.ui.prompt.PromptStatus` |
 
 ## Paper 富文本标题
 

@@ -2,9 +2,6 @@
 
 Klib Data 提供面向字节的异步键值存储、事务、结构迁移和玩家数据缓存。基础模块不选择存储实现，阻塞文件或 JDBC I/O 由显式选择的提供器放到自己的执行器中。
 
-数据接口和提供器只依赖平台无关的 `klib-platform`，两端可以共用存储逻辑。
-SQLite JDBC 和 Gson 仍须由宿主或业务插件明确提供，平台抽象不保证每个宿主自带这些依赖。
-
 ## 接入模块
 
 使用 klib Gradle 插件：
@@ -224,7 +221,7 @@ CompletionStage<PlayerDataCache<PlayerProfile>> cacheStage =
 ## 生命周期与线程边界
 
 - 所有存储操作都是异步的。存储方法返回 JDK `CompletionStage`，其 `thenApply`、`thenAccept`、`thenCompose` 等非 `Async` 回调以及事务回调运行在存储线程，**不会自动切回主线程**，不能在其中直接调用要求主线程的 Bukkit API。
-- 需要向玩家反馈时，用 `BukkitScope.of(scope).sync(Runnable)`、`BukkitScope.of(scope).syncExecutor()` 或 `AsyncTasks.thenSync(stage, scope, action)` 显式切回主线程，详见 [Core 的桥接 CompletionStage](Core#桥接-completionstage)。旧写法 `BukkitScope.of(scope).after(Ticks.of(0), ...)` 语义等价，新代码请使用 `sync`。
+- 需要向玩家反馈时，用 `Scope.sync(Runnable)`、`Scope.syncExecutor()` 或 `AsyncTasks.thenSync(stage, scope, action)` 显式切回主线程，详见 [Core 的桥接 CompletionStage](Core#桥接-completionstage)。旧写法 `Scope.after(Ticks.of(0), ...)` 语义等价，新代码请使用 `sync`。
 - 把 provider、成功打开的 session 和 `PlayerDataCache` 安装进同一业务 `Scope`。关闭作用域时缓存会排空脏数据，随后会话和提供器按逆序释放。
 - `PlayerDataCache.dispose()` 最多阻塞等待 30 秒。不要在停服阶段再提交新的写入，也不要用忽略返回阶段的“即发即忘”保存。超时或保存失败时，若传入了 `KLogger`，会记录仍未落盘的玩家数量。
 - MySQL URL、用户名和密码应来自配置或环境，不要写进源码或日志。

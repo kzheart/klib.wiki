@@ -35,7 +35,7 @@ klib {
 }
 ```
 
-`config` 只会传递引入 `klib-platform`，不再依赖 Bukkit core。需要 KPlugin 时显式依赖 klib-core。
+`config` 会自动带入 `core`。
 
 直接依赖的高级用法：
 
@@ -169,8 +169,7 @@ config.onChange(() -> {
 
 生产文件源会监听文件变化。只有内容修订发生改变时，文件监听触发的重载才通知监听器；显式调用 `reload()` 或 `reloadAsync()` 时，即使内容没有变化也会通知。
 
-`klib-config` 仅依赖平台内核。`ConfigModule.install(PluginEnvironment)` 可接收 KPlugin 或 VelocityPlatform。
-监听器通过 `CallbackExecutor` 能力调度：KPlugin 安装的实现投递到 Bukkit 主线程；VelocityPlatform 安装的实现使用代理后台调度。没有安装该能力的独立 Scope 在触发重载的线程执行监听器。
+`KPlugin` 已提供同步调度能力，所以配置变更监听器会排到 Bukkit 主线程。没有安装调度能力的独立 `Scope` 会在触发重载的线程直接运行监听器。
 
 ### 重建资源图
 
@@ -297,16 +296,6 @@ Remote 不会自动发现配置对象；是否采集这些上下文由插件开�
 - [Command](Command)：内置 `reload` 命令可等待 `reloadAsync()`。
 - 完整接线方式见本页“快速开始”。
 
-## 类型导入
-
-| 类型 | 全限定名 |
-| --- | --- |
-| ConfigModule | `me.kzheart.klib.config.ConfigModule` |
-| ConfigDocument | `me.kzheart.klib.config.api.ConfigDocument` |
-| Registry | `me.kzheart.klib.config.Registry` |
-| IntRange | `me.kzheart.klib.random.IntRange` |
-| DoubleRange | `me.kzheart.klib.random.DoubleRange` |
-
 
 ## 创建配置子节
 
@@ -344,9 +333,9 @@ String text = settings.sectionText();
 - `node("a.b")` 仍按点分路径逐级读取；与 literal-key 的 child 分开使用。
 - `index(i)` 返回列表元素视图，路径为 `list[i]`，name 为 `[i]`。非列表抛出带来源/路径的 ConfigMappingException，越界抛出 IndexOutOfBoundsException。
 - `sectionText()` 只接受存在的 mapping；ValueDocument 调用上述 writer，YamlDocument 使用自身 YAML writer渲染该子节并保留子节内注释，不把普通 Map.toString 当作格式文本。
-- `sameNode(other)` 比较节点身份，不比较内容相等：必须属于同一文档，YAML 比较 AST 节点，原值 mapping/list 比较容器引用；原值标量（含显式 null）比较父容器、原样键或索引与值引用。相等的值、相同路径文本或来源名都不能代替身份；缺失节点和 null 参数始终返回 false，跨文档比较返回 false，不暴露底层可变容器。
+- `sameNode(other)` 比较节点身份，不比较内容相等：必须属于同一文档，YAML 比较 AST 节点，原值 mapping/list 比较容器引用；原值标量（含显式 null）比较父容器、原样键或索引与值引用。两个值相等、路径文本相同或来源名相同不代表同一节点。缺失节点和 null 参数始终返回 false；不同文档不可混比，也不暴露底层可变容器。
 - `createSection` 直接修改所在文档的父 mapping；同一父树的其它视图可见新值。替换前持有的旧子视图继续指向旧节点，需重新读取才能访问新节。它不自动保存文件或派发 reload。
 
-格式元数据需要跟随原节点而不是跟随路径时，可用 `ValueDocument.ofWithNodeWriter(sourceName, values, BiFunction<ConfigNode, Map<String,Object>, String>)`。第一个参数为当前 `sectionText()` 节点，第二个仍是深层不可变容器快照。保存初始视图并通过 `sameNode` 关联注释，可区分同路径替换的新节与仍持有的旧节；列表内映射和含点号、方括号的 literal 键无需按路径文本猜身份。原 `of` 的 path writer 保持不变；writer 异常与 null 返回直接传播，不伪造内容。
+需要区分原节和同路径替换后的新节时，使用命名工厂 `ValueDocument.ofWithNodeWriter(sourceName, values, BiFunction<ConfigNode, Map<String,Object>, String>)`。writer 的第一个参数是本次 `sectionText()` 的当前节点视图，第二个仍是深层不可变容器快照；可以保存初始节点视图，并用 `sameNode` 关联所属格式的注释或其它元数据。替换后的新节不会与初始节混同，仍持有的旧视图继续识别原节点；列表内映射与含点号、方括号的原样键也不依赖文本路径猜身份。原有 `of` 的 path writer 继续按原契约工作。两种 writer 的异常和 null 结果都直接传播，不返回伪造文本。
 
 `YamlConfigMapper.read(document.root(), Settings.class)` 可映射两种文档的 POJO、列表、Map、数组及自定义 converter；未知键告警仍按来源和路径去重。原值文档没有 YAML 行列标记，错误包含来源与节点路径；YAML 文档继续提供原行列信息。原有 YamlDocument 的解析、raw 转换、注释、默认值合并和 migration 行为保持原契约，新增后端不会把第三方格式的字符串或类型规范化规则强加给默认 YAML 文档。

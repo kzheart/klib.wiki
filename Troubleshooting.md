@@ -82,8 +82,8 @@
 
 - 症状：在 `async`、数据库回调或 `CompletionStage` 回调里读写玩家、背包、方块时报错。
 - 原因：Bukkit API 绝大多数只允许在服务器主线程访问，Klib 不会替业务代码自动切线程。
-- 修复：用 `BukkitScope.of(scope).async(...).thenSync(...)` 把结果送回主线程；从任意线程触发时用 `BukkitScope.of(scope).sync(...)`；
-  与 JDK `CompletionStage` 组合时用 `BukkitScope.of(scope).syncExecutor()` 作为 executor。作用域关闭后提交的任务
+- 修复：用 `scope.async(...).thenSync(...)` 把结果送回主线程；从任意线程触发时用 `scope.sync(...)`；
+  与 JDK `CompletionStage` 组合时用 `scope.syncExecutor()` 作为 executor。作用域关闭后提交的任务
   不会执行。详见 [Core · 调度](Core#调度)。
 
 ### 消息显示成键名，或语言意外回退到 `zh_CN`

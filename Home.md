@@ -1,6 +1,6 @@
 # Klib 使用文档
 
-Klib 是面向 Bukkit、Spigot、Paper 与 Velocity 的模块化基础库。公共内核、配置、数据与语言解析不依赖宿主；各平台分别适配生命周期、命令、事件和调度。公共制品保持 Java 8 字节码，宿主运行环境仍须满足其自身要求。
+Klib 是面向 Bukkit、Spigot 和 Paper 插件的 Java 8 模块化基础库。
 
 [组件与注解 API](Annotations) 提供默认作用域、功能组件和各模块声明入口。版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 
@@ -14,7 +14,6 @@ Klib 是面向 Bukkit、Spigot、Paper 与 Velocity 的模块化基础库。公�
 
 | 模块 | 用途 |
 | --- | --- |
-| [Platform](Platform) | 公共内核、Bukkit/Paper 与 Velocity 适配 |
 | [Core](Core) | 生命周期、作用域、事件、调度、冷却和加权随机 |
 | [Config](Config) | YAML 配置、重载、迁移和目录注册表 |
 | [Lang](Lang) | 语言文件、富文本、占位符和消息路由 |

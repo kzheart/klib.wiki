@@ -70,7 +70,7 @@ protected void setup() {
             "zh_CN",
             null);
 
-    BukkitScope.of(root).on(PlayerJoinEvent.class, event -> lang.send(
+    root.on(PlayerJoinEvent.class, event -> lang.send(
             event.getPlayer(),
             "welcome",
             Placeholders.of("player", event.getPlayer().getName())));
@@ -265,17 +265,6 @@ CommandModule.install(
 - [Command](Command)：复用语言管线显示错误与帮助。
 - [Hook](Hook)：PlaceholderAPI 等可选插件集成。
 - 完整接线方式见本页“快速开始”。
-
-## 平台无关的语言管线
-
-`klib-lang-core` 包含目录、占位符、富文本、LanguageModule 和 LangRuntime，依赖平台内核与配置模块，不引用 Bukkit 类。
-`klib-lang` 提供原有 Bukkit LangModule 与 BukkitMessageRouter；Bukkit 插件仍使用原有安装方式。
-Velocity 通过 `LanguageModule.install(scope, dataDirectory, classLoader, locale, placeholderApi, router)`
-传入 `VelocityMessageRouter`。路由器必须安装进作用域以清理 BossBar 和到期任务。
-
-Velocity 接收者使用 `MessageRecipient.of(commandSource, isConsole)`，明确传入是否为控制台，
-不要依赖 Bukkit CommandSender 的自动识别。支持聊天、动作栏、标题、持续三秒的 BossBar、文本悬停和点击动作；
-物品/实体悬停当前会显式拒绝。代理产物使用宿主提供的 Adventure，不打包或重定位其类型。
 
 ## Paper 宿主 Adventure
 
