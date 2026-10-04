@@ -1,5 +1,7 @@
 # Command 模块
 
+注解命令可通过 `@Command(value = "mail", help = true)` 自动安装 `help [page]`，按权限与玩家限制过滤，并使用 `@Description` 显示用途；别名共享帮助，已有显式 `help` 路由保留。没有根处理器时，主命令直接显示帮助。
+
 状态：稳定公开模块
 模块名：`command`
 制品：`me.kzheart.klib:klib-command`
