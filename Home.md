@@ -23,7 +23,7 @@ Klib 是面向 Bukkit、Spigot 和 Paper 插件的 Java 8 模块化基础库。
 | [Item](Item) | 物品构建、标签、背包操作、编码和外部物品适配 |
 | [Data](Data) | 存储接口、JSON、JDBC、SQLite、MySQL 和玩家缓存 |
 | [UI](UI) | 物品栏菜单、分页、投放区和聊天输入 |
-| [Script](Script) | Kether 嵌套动作、case 分支、JEXL 计算、自定义语句和互操作 |
+| [Script](Script) | Kether 嵌套动作、作用域执行与取消、显式旧配置兼容、可选侧边栏/JavaScript 宿主和互操作 |
 | [Hook](Hook) | Vault、PlayerPoints、XConomy、PlaceholderAPI，以及消耗与奖励 |
 | [Compat](Compat) | 版本实现选择、能力查询和数据包侧边栏 |
 | [Remote](Remote) | 日志、Incident 和异步交付 |
