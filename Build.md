@@ -119,7 +119,7 @@ dependencies {
 
 ## Guard 商品
 
-Guard 商品使用 [Guard API](Guard-API)，由门户提供 Core 与 API，不是普通 Bukkit 主类。
+Guard 商品使用 `klib-guard-api`，由门户提供 Core 与 API，不是普通 Bukkit 主类。
 
 ```kotlin
 klib {

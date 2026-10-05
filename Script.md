@@ -675,5 +675,4 @@ KetherScriptEngine engine = new KetherScriptEngine(
 
 - [Core](Core)：`Scope`、调度与回主线程
 - [构建与打包](Build)：模块选择、重定位与 `ketherInterop(true)`
-- [Guard API](Guard-API)：Guard 商品生命周期与 Kether Broker
 - 仓库中的 `klib-script` 测试覆盖内置动作、异步续接、错误定位、编译缓存和 OpenContainer 互操作，可作为扩展语句行为的事实来源。

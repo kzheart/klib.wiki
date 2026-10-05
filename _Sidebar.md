@@ -17,7 +17,6 @@
 - [Hook](Hook)
 - [Compat](Compat)
 - [Remote](Remote)
-- [Guard-API](Guard-API)
 
 **参考**
 - [故障排查](Troubleshooting)

@@ -40,7 +40,6 @@ public final class MyPlugin extends KPlugin {
 | [Hook](Hook) | Vault、PlayerPoints、XConomy、PlaceholderAPI 与消耗奖励 |
 | [Compat](Compat) | 版本能力发现、实现选择与数据包侧边栏 |
 | [Remote](Remote) | 插件日志、Incident 与离线交付客户端 |
-| [Guard-API](Guard-API) | 受保护商品生命周期与门户级 Kether Broker 编译契约 |
 
 ## 核心概念
 
