@@ -1,7 +1,11 @@
-[首页](Home)
+**[首页](Home)**
 
+**入门**
 - [快速开始](Getting-Started)
 - [构建与打包](Build)
+- [组件与注解](Annotations)
+
+**模块**
 - [Core](Core)
 - [Config](Config)
 - [Lang](Lang)
@@ -14,6 +18,7 @@
 - [Compat](Compat)
 - [Remote](Remote)
 - [Guard-API](Guard-API)
-- [故障排查](Troubleshooting)
 
-- [组件与注解](Annotations)
+**参考**
+- [故障排查](Troubleshooting)
+- [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)

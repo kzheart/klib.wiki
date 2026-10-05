@@ -4,6 +4,18 @@ Klib 是面向 Bukkit、Spigot 与 Paper 插件的模块化 Java 基础库。以
 
 本 Wiki 提供接入指南与模块用法；项目概览见 [仓库 README](https://github.com/kzheart/klib#readme)，版本记录见 [更新日志](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。公共 Java 制品保持 Java 8 API 与字节码边界，实际运行所需的 Java 版本由目标服务端决定。
 
+```java
+public final class MyPlugin extends KPlugin {
+    @Override
+    protected void setup() {
+        CommandModule.install(this);
+        commands().register(new MyCommands());          // 命令
+        events().register(new MyListener());            // 事件
+        tasks().every(Ticks.seconds(30), () -> save()); // 定时任务
+    }
+}
+```
+
 ## 从这里开始
 
 | 入口 | 内容 |
@@ -30,13 +42,13 @@ Klib 是面向 Bukkit、Spigot 与 Paper 插件的模块化 Java 基础库。以
 | [Remote](Remote) | 插件日志、Incident 与离线交付客户端 |
 | [Guard-API](Guard-API) | 受保护商品生命周期与门户级 Kether Broker 编译契约 |
 
-## 选择与安装模块
+## 核心概念
 
-配套的 [Klib Gradle 插件](https://github.com/kzheart/klib-gradle-plugin) 通过 `modules {}` 选择模块及依赖，生成 `plugin.yml` 并完成打包重定位。数据后端和版本适配实现需要单独选择，详见 [构建与打包](Build)。
-
-需要运行时能力的模块还必须在代码中显式安装。普通插件继承 `KPlugin`，覆盖无参 `setup()`，通过 `commands()`、`configs()`、`events()`、`tasks()` 和 `components()` 注册功能；底层作用域通过 `context().scope()` 获取。安装顺序和资源归属见各模块文档。
-
-资源由所属作用域管理，关闭时统一释放。异步结果访问 Bukkit 状态前，需要显式回到主线程。命令在插件启动时声明，配置重载只更新业务状态；完整契约见 [Command](Command#启动注册配置重载与逻辑停用)。
+- **先选模块，再安装**：[Gradle 插件](https://github.com/kzheart/klib-gradle-plugin) 的 `modules {}` 负责选模块、生成 `plugin.yml` 和打包重定位；代码里还要显式安装，例如 `CommandModule.install(this)`。数据后端和版本适配实现需单独选择，见 [构建与打包](Build)。
+- **`KPlugin` + `setup()`**：继承 `KPlugin`，覆盖无参 `setup()`，不要覆盖 `onEnable` / `onDisable`。底层作用域用 `context().scope()`。
+- **资源自动释放**：`commands()`、`configs()`、`events()`、`tasks()`、`components()` 注册的资源随所属作用域关闭统一释放。
+- **不自动切线程**：异步结果访问 Bukkit 状态前，要显式回到主线程。
+- **命令只在启动时声明**：配置重载只更新业务状态，见 [Command](Command#启动注册配置重载与逻辑停用)。
 
 ## 常用交互能力
 
