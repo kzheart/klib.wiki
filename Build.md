@@ -1,18 +1,23 @@
 # 构建与打包
 
-Gradle 插件版本与 Klib 库版本相互独立。插件内置的默认库版本可能落后于最新发布，建议始终通过 `libraryVersion.set(...)` 显式指定，版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
+用 Klib Gradle 插件选择模块、生成 `plugin.yml`、重定位并打包出可部署的 JAR。
+
+- Gradle 插件版本与 Klib 库版本**相互独立**。
+- 插件内置的默认库版本可能落后于最新发布，建议始终用 `libraryVersion.set(...)` 显式指定。版本记录见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 
 ## 正式发布依赖
 
-发布和部署业务插件时，`libraryVersion` 指向 Maven Central 已发布的版本。新增库功能应先发布新版本，再升级插件依赖；CI 与部署构建无需 Klib 源码目录，不通过 `includeBuild` 或 `mavenLocal` 替换正式依赖。
-
-Klib 仓库自身验证发布制品的本地 Maven 任务属于库的发布检查，不能代替业务插件从正式仓库解析依赖的验证。
+- 发布和部署业务插件时，`libraryVersion` 指向 Maven Central 已发布的版本。
+- 新增库功能应先发布新版本，再升级插件依赖。
+- CI 与部署构建不需要 Klib 源码目录，不通过 `includeBuild` 或 `mavenLocal` 替换正式依赖。
+- Klib 仓库自身验证发布制品的本地 Maven 任务属于库的发布检查，不能代替业务插件从正式仓库解析依赖的验证。
 
 ## 仓库与基础配置
 
-完整的 `settings.gradle.kts`、Spigot API 和插件入口配置见 [快速开始](Getting-Started)。插件解析仓库位于 `pluginManagement.repositories`，普通依赖仓库位于 `dependencyResolutionManagement.repositories`，两者需要分别配置。
+完整的 `settings.gradle.kts`、Spigot API 和插件入口配置见 [快速开始](Getting-Started)。
 
-插件 DSL 生成 `plugin.yml`，不需要再手工维护另一份同名文件。
+- 插件解析仓库在 `pluginManagement.repositories`，普通依赖仓库在 `dependencyResolutionManagement.repositories`，**两者需要分别配置**。
+- 插件 DSL 生成 `plugin.yml`，不需要再手工维护另一份同名文件。
 
 | 配置 | 用途 |
 | --- | --- |
@@ -39,15 +44,19 @@ klib {
 }
 ```
 
-可选方法：
+| 类别 | 方法 |
+| --- | --- |
+| 基础 | `core()`、`config()`、`lang()`、`command()` |
+| 功能 | `item()`、`data()`、`ui()`、`script()`、`hook()`、`remote()` |
+| 数据后端 | `data { json(); jdbc(); sqlite(); mysql(); postgresql() }`，只选需要的 |
+| 版本适配 | `compat()`、`compatV1_12()`、`compatV1_20()`、`compatV1_21()`、`compatV26()` |
+| 无 | `none()`：不选择 Klib 模块 |
 
-- `core()`、`config()`、`lang()`、`command()`。
-- `item()`、`data()`、`ui()`、`script()`、`hook()`、`remote()`。
-- `data { json(); jdbc(); sqlite(); mysql(); postgresql() }`，只选择需要的后端。
-- `compat()`、`compatV1_12()`、`compatV1_20()`、`compatV1_21()`、`compatV26()`。
-- `none()`：不选择 Klib 模块。
+依赖闭包自动补齐：
 
-依赖闭包自动补齐。例如 command 包含 lang、config、core，ui 包含 item、core。`data()` 本身不包含生产存储后端。`compat()` 本身不包含版本实现。
+- `command` 包含 lang、config、core；`ui` 包含 item、command、core。
+- `data()` 本身**不包含**生产存储后端。
+- `compat()` 本身**不包含**版本实现。
 
 ## 第三方依赖
 
@@ -64,21 +73,36 @@ dependencies {
 }
 ```
 
-普通 `implementation`、`runtimeOnly` 和 `compileOnly` 不会自动进入最终 JAR。使用 `modules {}` 后不需要重复声明 Klib `implementation`。
+- 普通 `implementation`、`runtimeOnly`、`compileOnly` **不会**自动进入最终 JAR。
+- 使用 `modules {}` 后不需要重复声明 Klib `implementation`。
 
-Kotlin 项目需要自行应用 Kotlin JVM 编译插件，并把所选版本的 `kotlin-stdlib` 显式加入 `klibEmbedded`。可用 `relocate("kotlin", "kotlin")` 将标准库隔离到项目的 `libs.kotlin`。Java 与 Kotlin 的 JVM 目标版本应一致。
+| 依赖 | 处理方式 |
+| --- | --- |
+| Item-NBT-API | 选择 item 或 ui 时需要 CodeMC 仓库来解析 |
+| Gson、SQLite JDBC | 按宿主依赖处理 |
+| MySQL Connector/J | 随 `mysql()` 加入 |
+| pgJDBC | 随 `postgresql()` 加入并自动重定位 |
 
-选择 item 或 ui 时需要 CodeMC 仓库以解析 Item-NBT-API。Gson、SQLite JDBC 按宿主依赖处理；MySQL Connector/J 随 `mysql()` 加入，pgJDBC 随 `postgresql()` 加入并自动重定位。
+### Kotlin 项目
+
+- 自行应用 Kotlin JVM 编译插件。
+- 把所选版本的 `kotlin-stdlib` 显式加入 `klibEmbedded`。
+- 可用 `relocate("kotlin", "kotlin")` 把标准库隔离到项目的 `libs.kotlin`。
+- Java 与 Kotlin 的 JVM 目标版本应一致。
 
 ## 重定位与产物
 
-不同插件使用不同 `targetPackage`。Klib 会重定位到 `<targetPackage>.libs.klib`；不要让多个插件共享未重定位的 Klib 类。
+- 不同插件使用不同 `targetPackage`。Klib 会重定位到 `<targetPackage>.libs.klib`。
+- **不要让多个插件共享未重定位的 Klib 类。**
 
 ```bash
 ./gradlew clean shadowJar
 ```
 
-部署 `build/libs/<项目>-<版本>-all.jar`。打包依赖报告位于 `build/reports/klib/bundle-report.txt`。
+| 产物 | 路径 |
+| --- | --- |
+| 部署用 JAR | `build/libs/<项目>-<版本>-all.jar` |
+| 打包依赖报告 | `build/reports/klib/bundle-report.txt` |
 
 ## 不使用 Klib Gradle 插件
 
@@ -91,11 +115,11 @@ dependencies {
 }
 ```
 
-这种方式需要自己的构建流程负责打包、重定位、Bukkit API 和 plugin.yml。仅声明依赖不代表最终 JAR 已包含运行时类。
+这种方式由自己的构建流程负责打包、重定位、Bukkit API 和 plugin.yml。**仅声明依赖不代表最终 JAR 已包含运行时类。**
 
 ## Guard 商品
 
-Guard 商品使用 [Guard API](Guard-API)，由门户提供 Core 与 API；不是普通 Bukkit 主类。
+Guard 商品使用 [Guard API](Guard-API)，由门户提供 Core 与 API，不是普通 Bukkit 主类。
 
 ```kotlin
 klib {
@@ -115,6 +139,11 @@ klib {
 ./gradlew clean guardProductJar
 ```
 
-产物为 `build/libs/<项目>-<版本>-guard.jar`，入口描述自动生成。不要将 Guard API 或 Core 打入商品包，不要将商品包直接放入 Bukkit 的 plugins 目录。
+- 产物为 `build/libs/<项目>-<版本>-guard.jar`，入口描述自动生成。
+- **不要**把 Guard API 或 Core 打入商品包。
+- **不要**把商品包直接放进 Bukkit 的 plugins 目录。
 
-普通插件需要 TabooLib 脚本互操作时使用 `ketherInterop(true)`；Guard 商品使用相同 DSL 开关，但通过门户 Broker 连接，具体代码见 [Script](Script)。
+## TabooLib 脚本互操作
+
+- 普通插件需要 TabooLib 脚本互操作时使用 `ketherInterop(true)`。
+- Guard 商品使用相同的 DSL 开关，但通过门户 Broker 连接。具体代码见 [Script](Script)。

@@ -349,11 +349,16 @@ custom: # 仅 preset: custom 时应用，不影响其他预设
 
 ### 翻页与汇总帮助
 
+<details>
+<summary>展开：翻页路由与多命令汇总帮助 HelpRenderer.renderEntries</summary>
+
 - 普通命令树的翻页按钮执行 `/<根命令> help <页码>`，需要用 `CommandBuiltins` 或 `@Command(help = true)` 安装这条路由。自己调用 sendHelp 时，页容量要和这条路由一致。
 - 多个独立短命令的汇总帮助用 `HelpRenderer.renderEntries(sender, command, summary, entries, page, style, navigation)`：
   - `entries` 传已经按权限过滤过的 `CommandHelpEntry`，usage 要带 `/`；
   - `navigation` 返回实际注册的翻页命令，例如 `number -> "/help " + number`；
   - 支持 category 和额外的悬停说明。不要把 `/<根> help` 当成所有业务帮助的通用路由。
+
+</details>
 
 ## 内置命令：help / reload / debug
 
@@ -461,12 +466,20 @@ root.scope("arena-commands", arena -> {
 
 ### 客户端展示树与服务端执行
 
+<details>
+<summary>展开：Brigadier 客户端树如何投影、与服务端执行的关系</summary>
+
 - Brigadier 集成只在 `AsyncPlayerSendCommandsEvent` 的同步回调里，处理事件给出的当前玩家命令树副本。投影时逐个节点检查权限和玩家限制。
 - 不修改服务端共享的根树，不在异步回调里查询 Bukkit 权限，也不接管 Paper 内部的构建线程或队列。
 - 服务端始终用原始参数调用 Klib 分发器，因此保留中文命令、带冒号的参数（如 `zap:ID`）、本地化错误和不区分大小写的 literal 匹配。
 - 客户端树只用于显示用法和补全，不能代替服务端的解析和权限校验。作用域关闭后，即使客户端还显示旧节点，执行和补全也已停用。
 
+</details>
+
 ### 显式覆盖未命名空间的标签
+
+<details>
+<summary>展开：用 REPLACE_UNQUALIFIED 接管已有裸命令</summary>
 
 默认策略 `CommandRegistrationPolicy.REJECT`：保留已有绑定，根名或别名冲突时拒绝注册；只注册上带命名空间的入口不算成功。确实需要在启动时接管已有的裸命令时：
 
@@ -479,6 +492,8 @@ CommandModule.install(context().scope(), BukkitCommandRegistrar.discover(
 - 关闭替换后的绑定只保证逻辑停用。被覆盖的裸标签不会恢复，多个插件覆盖同名命令时也没有恢复栈。需要恢复原命令时，删掉冲突的声明并重启。
 - 注册失败时不会启用这次的绑定，但一次注册并不是能恢复任意第三方标签的全局事务。
 - 同一插件里，同一个标签不能同时交给 Klib 和其他注册器管理（包括 `plugin.yml` 里的重复声明）。不要直接改 `knownCommands` 或服务端 Brigadier 根树，也不要用延时 tick 模拟运行时替换。
+
+</details>
 
 ## 线程与生命周期
 
