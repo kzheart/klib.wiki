@@ -16,7 +16,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](../../README.md)。
+依赖、直接引用制品和打包方式见 [构建与打包](Build)。
 
 - **需要 CodeMC 仓库**：`ui` 带入 `item`，要解析 Item-NBT-API，配置见 [Klib Gradle 插件仓库](https://github.com/kzheart/klib-gradle-plugin)。
 - 直接依赖 `klib-ui` 时，还需保证 `klib-core`、`klib-item`、`klib-command`、`klib-lang` 及其运行时依赖可用：
@@ -42,7 +42,7 @@ menus.open(player, new Screen());
 - 每个菜单对象保存自己的页码和筛选状态。`MenuClick.refresh()` 重新计算模型，原会话、物品栏和任务归属不变。
 - 底层 `MenuHolder.refresh(MenuModel)` 同样可以更新模型，条件是标题、尺寸不变且不覆盖投放区。
 
-完整签名、列表容量和关闭约束见 [组件与注解](../annotations.md)。
+完整签名、列表容量和关闭约束见 [组件与注解](Annotations)。
 
 ## 创建并打开菜单
 
@@ -400,7 +400,7 @@ MenuRenderer menus = MenuRenderer.install(
 
 ## 相关页面
 
-- [组件与注解](../annotations.md)：`@Menu` 等注解的完整规则
+- [组件与注解](Annotations)：`@Menu` 等注解的完整规则
 - [Item](Item)：菜单物品构建
 - [Command](Command)：聊天面板按钮命令
 - [Lang](Lang)：富文本与 `BukkitAdventure`
