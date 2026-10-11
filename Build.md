@@ -83,6 +83,20 @@ dependencies {
 | MySQL Connector/J | 随 `mysql()` 加入 |
 | pgJDBC | 随 `postgresql()` 加入并自动重定位 |
 
+### 外置 JDBC 驱动
+
+现代 Bukkit/Paper 支持 `plugin.yml` 的 `libraries` 时，可声明：
+
+```kotlin
+klib {
+    externalLibrary("org.postgresql:postgresql:<pgjdbc-version>", "org.postgresql")
+}
+```
+
+构建插件把固定 Maven 坐标写进 `libraries`，从内嵌依赖中排除该制品，并停止该包的重定位。驱动由服务端加载，Klib 模块仍分别内嵌和隔离；首次启动前应准备依赖缓存。
+
+同版本库文件可共用服务端缓存，不保证类在整个 JVM 只加载一次。该入口要求服务端具备 Bukkit/Paper 库加载器；Velocity 和独立 Java 程序须由自己的启动环境提供同版本驱动。
+
 ### Kotlin 项目
 
 - 自行应用 Kotlin JVM 编译插件。
