@@ -16,7 +16,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](Build)。
+依赖、直接引用制品和打包方式见 [构建与打包](Home)。
 
 - **需要 CodeMC 仓库**：`ui` 带入 `item`，要解析 Item-NBT-API，配置见 [Klib Gradle 插件仓库](https://github.com/kzheart/klib-gradle-plugin)。
 - 直接依赖 `klib-ui` 时，还需保证 `klib-core`、`klib-item`、`klib-command`、`klib-lang` 及其运行时依赖可用：
@@ -387,6 +387,24 @@ MenuRenderer menus = MenuRenderer.install(
 - 工厂在主线程调用。
 
 </details>
+
+## Kotlin 层级菜单
+
+```kotlin
+import me.kzheart.klib.ui.*
+import me.kzheart.klib.item.item
+import org.bukkit.Material
+
+val model = menu("工具", 1) {
+    layout("x        ")
+    character('x') {
+        item(item(Material.STONE) { amount = 1 })
+        onClick { /* 使用现有 MenuClick / session API */ }
+    }
+}
+```
+
+`slot(index) { ... }` 也接受同样的条目块。编译仍走 `MenuTemplate` 与 `MenuCompiler`，保留重复槽位、行数与布局校验；传入与读出的物品均为防御性副本。
 
 ## 线程与生命周期
 
