@@ -60,7 +60,7 @@ klib {
 
 ## 第三方依赖
 
-插件只打包自动选择的 Klib 模块，以及显式放在 `klibEmbedded` 中的依赖。
+插件以所选 Klib 模块和默认 Kotlin 标准库为显式内嵌根，打包这些根的运行时依赖闭包，以及显式放在 `klibEmbedded` 中的依赖。
 
 ```kotlin
 dependencies {
@@ -99,10 +99,14 @@ klib {
 
 ### Kotlin 项目
 
-- 自行应用 Kotlin JVM 编译插件。
-- 把所选版本的 `kotlin-stdlib` 显式加入 `klibEmbedded`。
-- 可用 `relocate("kotlin", "kotlin")` 把标准库隔离到项目的 `libs.kotlin`。
-- Java 与 Kotlin 的 JVM 目标版本应一致。
+Kotlin/JVM 默认启用，`src/main/kotlin` 与 `src/main/java` 可混编，不需要另加编译插件、标准库或可选 sidecar。Java/Kotlin 默认都输出 Java 8 字节码。
+
+- Kotlin 标准库自动作为内嵌根，按运行时 JVM 变体解析，并与编译依赖版本对齐。
+- 所选模块需要的 reflect/coroutines 随显式根的依赖闭包打包；普通 `runtimeClasspath` 不会全部内嵌。
+- Kotlin metadata、module 索引、builtins 与运行时命名空间一起重定位，保留 multi-release 条目；不能用普通常量字符串替换代替结构化处理。
+- kotlin-reflect 只适配构建插件声明的官方固定运行时版本，并校验字节形状；任意版本、第三方反射 payload 或跨插件类型交换不在保证范围内。
+
+普通 Maven API 的 Kotlin 类型保留公开名称；部署 JAR 的私有运行时才重定位。不要把部署 JAR 当成供其他插件编译的公共 API。当前运行时约束详见 [构建插件文档](https://github.com/kzheart/klib-gradle-plugin/blob/main/docs/gradle-plugin.md)。
 
 ## 重定位与产物
 
@@ -156,6 +160,9 @@ klib {
 - 产物为 `build/libs/<项目>-<版本>-guard.jar`，入口描述自动生成。
 - **不要**把 Guard API 或 Core 打入商品包。
 - **不要**把商品包直接放进 Bukkit 的 plugins 目录。
+- Java 宿主 API 与商品内部的标准库用法仍可使用；跨父加载器 Klib API 暴露待私有化 Kotlin 类型时构建会明确拒绝。
+- 完整 reflect/coroutines 组合还受当前 Guard 条目上限和 multi-release 限制，不能把普通 Bukkit JAR 的成功推导为 Guard 商品兼容。
+- Guard 合同没有在本次构建改动中放宽；需要这类组合时先调整宿主合同并单独验证。
 
 ## TabooLib 脚本互操作
 
