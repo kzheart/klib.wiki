@@ -35,7 +35,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](Build)。
+依赖、直接引用制品和打包方式见 [构建与打包](Home)。
 
 - Gradle 插件按模块图自动补入 `compat`。compat 系列**不依赖** `core`，不会因此引入 `core`。
 - 发布依赖里没有 Bukkit、NMS 或其他第三方运行时库。
@@ -200,7 +200,7 @@ for (CompatCapabilityMatrix.Row row : matrix.rows()) {
 - 标题和行只以数据包形式发给目标玩家的客户端。
 - **不读取、不替换、不修改**玩家的 Bukkit `Scoreboard`，原有队伍、计分项和其他插件的记分板保持不变。
 - 更新时只发送与上一次不同的标题和行。
-- 实现改写自 TabooLib 的 `NMSScoreboard`，归属见 [THIRD_PARTY_NOTICES.md](https://github.com/kzheart/klib/blob/main/THIRD_PARTY_NOTICES.md)。
+- 实现改写自 TabooLib 的 `NMSScoreboard`，归属见 [THIRD_PARTY_NOTICES.md](Third_party_notices)。
 
 需要 `core()`，以及覆盖目标服务端版本的 `compat-v*`（Gradle 插件自动补入 `compat`）：
 
@@ -316,6 +316,12 @@ public final class CustomCompat extends AbstractCompatProvider {
 }
 ```
 
+## 现代数据包实现共享
+
+现代侧边栏公共逻辑集中在 Compat 内部实现，版本模块只保留版本选择入口。相同 packet shape 不复制整套反射、差异更新或文本逻辑；旧版文本拆分仍由旧版适配器处理。
+
+版本解析成功只代表选择到适配器，不等于每个服务端补丁版本均经过实服验证。验证范围以 [验证记录](https://github.com/kzheart/klib/blob/main/docs/validation/native-kotlin-test-plan.md) 为准。
+
 ## 线程与生命周期
 
 - 解析器、版本对象、提供者和能力矩阵都是纯 Java 对象，不创建线程，也不需要释放。
@@ -335,6 +341,6 @@ public final class CustomCompat extends AbstractCompatProvider {
 
 ## 相关页面
 
-- [构建与打包](Build)：模块选择、直接依赖与重定位
+- [构建与打包](Home)：模块选择、直接依赖与重定位
 - [Core](Core)：作用域与调度（`Sidebars` 需要）
 - [Lang](Lang)：文本渲染的版本差异在 Lang 内部处理
