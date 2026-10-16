@@ -16,7 +16,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](Build)。
+依赖、直接引用制品和打包方式见 [构建与打包](Home)。
 
 **额外依赖 Item-NBT-API**：
 
@@ -127,7 +127,9 @@ TOOL_TYPE.find(item).ifPresent(type -> player.sendMessage("工具类型：" + ty
 
 - 支持 Persistent Data Container 的服务端：写入 PDC。
 - 1.12 等旧版服务端：通过 Item-NBT-API 写入根 NBT。
-- 升级服务器后读取旧标签时，适配器会尽力把标签迁移到 PDC。
+- 只有内嵌 Item-NBT-API 能识别当前服务端并提供物品写回接口时，才回退读取旧标签并尝试迁移到 PDC。
+- NBT API 不支持当前平台时，PDC 的读取、存在检查和删除不会调用旧 NBT；旧标签暂不可读，需要先在受支持的平台上迁移。
+- 在支持的平台上，显式读取或删除遇到的 NBT 操作、类型错误仍会抛出；迁移写回继续尽力而为，不会把读取损坏数据伪装成标签缺失。
 
 ## 背包中的扣除与发放
 
@@ -215,6 +217,29 @@ ItemSpec spec = items.spec("ia:ruby:gem");                             // 与 It
 - `ExternalItems` 实例不可变，`with(source)` 返回追加了该来源的新实例。前缀 `minecraft` 保留给原版材质。
 - `ExternalItems` 同时实现旧的 `ExternalItemProvider`，可以直接传给 `ItemSpec.Builder.external(...)`。
 
+## Kotlin 物品声明
+
+```kotlin
+import me.kzheart.klib.item.*
+import org.bukkit.Material
+
+val icon = item(Material.STONE) { amount = 2; name = "&a石头" }
+val copy = icon.editItem { amount = 3 }
+val level = TagKey.integer("demo:level")
+val tagged = item(Material.STONE) {
+    amount = 1
+    lore = listOf("&7可升级")
+    this[level] = 5
+}
+val current: Int? = tagged[level]
+```
+
+`amount`、`name`、`lore`、`customModelData`、`unbreakable` 是可读写属性。若外层局部变量同名，用 `this.amount = value` 明确指定接收者。`this[key] = value` 按 `TagKey<T>` 推断值类型，读到缺失标签返回 `null`，删除用 `removeTag(key)`。
+
+对普通 `ItemStack` 使用 `stack[key] = value` 会修改该接收者；需要副本时用 `editItem`。
+
+`item` 与 `editItem` 共用 `ItemBuilder` 的校验与版本处理。编辑不会更改原物品，返回值也不共享 builder 的可变物品。
+
 ## 线程与生命周期
 
 - `ItemBuilder` 和标签操作处理 `ItemStack`；涉及在线玩家背包或世界掉落时，在 Bukkit 主线程执行。
@@ -232,5 +257,5 @@ ItemSpec spec = items.spec("ia:ruby:gem");                             // 与 It
 
 ## 相关页面
 
-- [构建与打包](Build)：模块依赖、仓库与打包
+- [构建与打包](Home)：模块依赖、仓库与打包
 - [Core](Core)：作用域、调度与回主线程
