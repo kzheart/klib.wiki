@@ -18,7 +18,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](Build)。
+依赖、直接引用制品和打包方式见 [构建与打包](Home)。
 
 - `data()` 只加入存储契约、迁移和缓存，**不含** Gson 或数据库驱动。
 - 生产存储必须在 `data { }` 中显式选择 `json()`、`sqlite()`、`mysql()` 或 `postgresql()`，可以同时选多个。
@@ -303,6 +303,24 @@ CompletionStage<PlayerDataCache<PlayerProfile>> cacheStage =
 
 </details>
 
+## Kotlin 挂起调用
+
+```kotlin
+import me.kzheart.klib.data.*
+
+suspend fun save(session: StorageSession) {
+    session.putAwait("players", "demo", byteArrayOf(1))
+    val bytes = session.getAwait("players", "demo")
+    session.deleteAwait("players", "demo")
+}
+```
+
+需要会话所有权时使用 `provider.withSession { ... }`：块可在操作之间挂起，正常返回、抛错或取消都会关闭会话；关闭在不可取消的 IO 上下文执行，调用方挂起等待清理完成，不阻塞服务器主线程；关闭失败不会覆盖原业务异常。单独使用 `openAwait` 时，成功获得会话后由调用方负责释放。
+
+`openAwait`、`getAwait`、`putAwait`、`deleteAwait`、`entriesAwait` 等待现有 provider 的异步操作；不会在调用线程另起一个阻塞引擎。已取消的打开操作若后来返回会话，会在 IO 线程自动释放该会话，不阻塞取消或完成线程；这类失去调用方的清理异常交给原协程上下文的异常处理器（未配置时使用协程默认处理）。
+
+`transactionAwait { ... }` 的事务块刻意保持普通、不可挂起函数，仍由 provider 的事务执行器管理。取消等待不代表底层已开始的 JDBC 写入被回滚；需要原子性时把关联写入放入同一事务。
+
 ## 线程与生命周期
 
 - 所有存储操作都是异步的，返回 JDK `CompletionStage`。
@@ -324,4 +342,4 @@ CompletionStage<PlayerDataCache<PlayerProfile>> cacheStage =
 
 - [Core](Core)：作用域、`AsyncTasks` 与主线程桥接
 - [Remote](Remote)：把存储诊断附加到 Incident
-- [构建与打包](Build)：`data { }` 后端选择与打包
+- [构建与打包](Home)：`data { }` 后端选择与打包
