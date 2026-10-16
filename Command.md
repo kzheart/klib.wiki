@@ -16,7 +16,7 @@ klib {
 }
 ```
 
-依赖、直接引用制品和打包方式见 [构建与打包](Build)。
+依赖、直接引用制品和打包方式见 [构建与打包](Home)。
 
 ```java
 @Override
@@ -494,6 +494,26 @@ CommandModule.install(context().scope(), BukkitCommandRegistrar.discover(
 - 同一插件里，同一个标签不能同时交给 Klib 和其他注册器管理（包括 `plugin.yml` 里的重复声明）。不要直接改 `knownCommands` 或服务端 Brigadier 根树，也不要用延时 tick 模拟运行时替换。
 
 </details>
+
+## Kotlin 层级 DSL
+
+原生声明直接生成同一棵 Java 命令树；`argument` 的执行块根据参数句柄推断类型，读取其他参数仍用 `get(handle)`。
+
+```kotlin
+import me.kzheart.klib.command.*
+
+val amount = Arguments.integer("amount", 1, 64)
+commands().command("coins") {
+    permission("coins.admin")
+    literal("give") {
+        argument(amount) {
+            executes { value -> sender().sendMessage("数量：$value") }
+        }
+    }
+}
+```
+
+DSL 接收者有 `@DslMarker` 边界，嵌套配置不会意外修改外层节点。注册、权限、补全、解析和异常反馈复用 Java 引擎；执行块不允许挂起。
 
 ## 线程与生命周期
 
