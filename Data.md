@@ -22,12 +22,13 @@ klib { modules { data { json() } } }
 
 | 模块 | 内容 | 额外后端运行时 |
 | --- | --- | --- |
-| `klib-data` | 契约、迁移、玩家数据缓存 | 无 |
+| `klib-data` | 字节与类型化 KV、迁移、玩家数据缓存 | 无 |
 | `klib-data-json` | JSON 文件提供器 | 无；Gson 由宿主提供 |
 | `klib-data-jdbc` | KV JDBC 会话、独立 SQL 执行器、显式行映射和外部迁移门禁 | 无 |
+| `klib-data-pool` | 可选 DBCP 连接池薄适配 | Apache Commons DBCP 及其传递依赖 |
 | `klib-data-sqlite` | SQLite 提供器 | 无；SQLite JDBC 由宿主提供 |
 | `klib-data-mysql` | MySQL 提供器 | MySQL Connector/J 及其传递依赖 |
-| `klib-data-postgresql` | PostgreSQL 提供器 | pgJDBC 及其传递依赖 |
+| `klib-data-postgresql` | PostgreSQL 提供器与专用 LISTEN 会话 | pgJDBC 及其传递依赖 |
 
 宿主依赖说明：
 
@@ -73,6 +74,25 @@ public final class PlayerNotes {
 | `put(...)`、`delete(...)`、`entries(...)` | `CompletionStage` |
 
 命名空间隔离同一存储里的不同数据集。稳定的命名空间和键格式由业务层自己定义。
+
+### 类型化 KV
+
+`TypedKeyValueStore<T>` 直接复用现有 `StorageSession` 和 `me.kzheart.klib.data.cache.DataCodec<T>`，不创建另一份存储或事务引擎。
+Java 使用 `new TypedKeyValueStore<>(session, namespace, codec)`；Kotlin 使用扩展入口：
+
+```kotlin
+val profiles = session.typed("profiles", profileCodec)
+profiles.putAwait(playerId, profile)
+val found: Profile? = profiles.getAwait(playerId)
+profiles.transaction {
+    val current = get(playerId).orElse(null)
+    if (current != null) put(playerId, current.copy(level = current.level + 1))
+}
+```
+
+- Java 的 `get` 返回 `CompletionStage<Optional<T>>`，`put/delete/entries/transactionAsync` 同样返回阶段；Kotlin 通过 `getAwait/putAwait/deleteAwait/entriesAwait/transaction` 等待同一操作。
+- empty/null 只表示键不存在，codec 不得编码或解码 null；codec 错误不会伪装成缺失值。编码在提交前完成并复制字节，编码异常可同步抛出。
+- `TypedKeyValueView` 仅在同一 KV 事务回调及线程内有效，退出回调后读取失败。事务块不可挂起；它不会与下面的 SQL 事务组成跨存储原子性。
 
 ## 选择存储后端
 
@@ -151,11 +171,93 @@ MySQL、PostgreSQL 提供器支持 `(DataSource, KLogger)` 构造。数据源由
 
 可注入 HikariCP 等外部连接池；现有会话仍按单个线程串行执行，并不会因数据源带池而自动并行。阻塞的获取连接操作仍由存储执行器执行。
 
-外置驱动的构建与启动依赖见 [构建与打包](Build)。经 PgBouncer 事务池访问时，不使用跨事务会话状态；`LISTEN` 应使用独立直连或会话池连接。
+外置驱动的构建与启动依赖见 [构建与打包](https://github.com/kzheart/klib/wiki/Build)。经 PgBouncer 事务池访问时，不使用跨事务会话状态；`LISTEN` 应使用独立直连或会话池连接。
 
 ## 关系型 SQL 与显式对象映射
 
-`JdbcExecutor` 独立于 `StorageSession`，适合保留现有业务表、JOIN、数据库约束与批量语句。选择任一 JDBC 后端会带上该模块；直接引用时使用 `klib-data-jdbc`。Klib 不创建连接池，也不自动推导实体、关系或 SQL 方言。
+`JdbcExecutor` 独立于 `StorageSession`，适合保留现有业务表、JOIN、数据库约束与批量语句。选择任一 JDBC 后端会带上该模块；直接引用时使用 `klib-data-jdbc`。基础模块不创建池，也不自动推导实体、关系或 SQL 方言。
+
+### 受管数据库与薄挂起入口
+
+`Databases.open(scope, config)` 在现有有界 JDBC 执行器上完成打开、迁移门禁和连接探测，成功后才交付 `Database`。
+Java 得到 `CompletionStage<Database>`；Kotlin 使用 `Databases.openAwait`，不另起一套 SQL 执行引擎。
+
+```kotlin
+import me.kzheart.klib.data.jdbc.*
+
+val config = DatabaseConfig.driver(driverClass, pluginClassLoader, jdbcUrl, properties)
+    .workers(2).queueCapacity(128)
+    .statementTimeout(Duration.ofSeconds(30))
+    .closeTimeout(Duration.ofSeconds(30))
+    .build()
+val db = Databases.openAwait(scope, config)
+val profile = db.read {
+    queryOne("SELECT name, joined_at, note FROM player_profile WHERE player_id = ?", playerId) {
+        Profile(it.string("name"), it.instant("joined_at"), it.stringOrNull("note"))
+    }
+}
+db.transaction {
+    execute("UPDATE player_profile SET note = ? WHERE player_id = ?", note, playerId)
+    execute("INSERT INTO profile_audit(player_id) VALUES (?)", playerId)
+}
+```
+
+`Duration` 是 `java.time.Duration`，其余连接设置、`Profile` 和业务变量由调用方提供。`db.read` 只是自动提交工作块的便利名称，仍可执行写入，**不提供权限隔离或多语句事务**。
+需要同一连接原子提交时使用 `db.transaction`；其块是普通不可挂起函数，外层挂起等待结果。
+
+```java
+CompletionStage<Optional<Profile>> profile = db.readAsync(sql ->
+        sql.queryOne("SELECT name, joined_at FROM player_profile WHERE player_id = ?",
+                SqlArguments.of(playerId), SqlRows.mapper(row ->
+                        new Profile(row.string("name"), row.instant("joined_at")))));
+CompletionStage<Integer> changed = db.transactionAsync(sql ->
+        sql.update("UPDATE player_profile SET note = ? WHERE player_id = ?",
+                SqlArguments.of(note, playerId)));
+```
+
+| 入口 | 行为 |
+| --- | --- |
+| Kotlin `query` / `queryOne` / `execute` | 显式行映射返回列表／零行 null 多行失败／受影响行数 |
+| `SqlRows.mapper(SqlRowMapper)` | Java 的类型化行映射适配，继续调用现有 `SqlClient` |
+| `SqlRow.string/int/long/boolean/decimal/bytes/uuid/instant` | 必填读取，SQL NULL 报错；对应 `*OrNull` 显式返回可空值 |
+| Java `SqlRow.intValue/longValue/booleanValue` | 避免 Java 关键字的方法名；Kotlin 仍用 `int/long/boolean` |
+| `SqlArguments.of(...)` | 集中绑定标量、UUID、Instant、BigDecimal、ByteArray、null |
+| `SqlValue.nullOf(sqlType)` / `typed(value, sqlType)` | NULL 无法推导或需要显式 JDBC 类型时使用 |
+
+- `SqlRow` 只在当前 mapper 回调及线程内有效，不能保存它、ResultSet 或连接到外部。结果对象由业务显式构造，不做 ORM 或实体反射。
+- Instant 按 UTC 与 JDBC Timestamp 转换；无时区列也按 UTC 解释。UUID 在 PostgreSQL 绑定原生类型，在文本存储后端绑定标准字符串。
+- 不支持的参数类型直接拒绝，使用 `SqlValue.typed` 或已有 `SqlParameters` 明确绑定。SQL 只使用 PreparedStatement；表名和排序等标识符仍来自业务白名单。
+- 沿用 `JdbcTransactionException` 四态、拒绝同一执行器嵌套提交、不自动重试写入。取消等待不等于已开始的事务回滚；事务只读提示使用 `SqlTransactionOptions.withReadOnly(true)`。
+
+### 配置、池与资源归属
+
+`DatabaseConfig` 的默认值为 2 个 worker、128 个排队工作、30 秒语句超时和30秒同步关闭等待；Builder 校验正数，均可由业务配置传入。
+`driver` 提供可选连接超时参数，默认 10 秒，对 PostgreSQL/MySQL URL 应用已有驱动适配；URL 中显式超时优先。未知驱动和外部数据源的连接／网络超时仍由对应驱动或池配置。
+
+- `DatabaseConfig.external(dataSource)` 只归还自己借到的连接，**不关闭调用方的池**。
+- `DatabaseConfig.builder(JdbcSourceFactory)` 在执行器线程创建源；用 `JdbcSource.owned(source, cleanup)` 交付关闭权，或者 `JdbcSource.external(source)` 保留调用方所有权。工厂失败前应自行清理尚未交付的资源。
+- `Databases.open` 在启动工作前把资源登记到 Scope，打开失败、取消及晚到成功都进入同一关闭流程；不在完成线程重新安装 Scope，避免与关闭排空互等。
+- `Database.closeAsync()` 停止接收、排空已接受工作后关闭自有源。重复关闭共享终态，取消返回的关闭观察不会取消真实排空。
+- `dispose/close` 最多等待配置时限。超时明确失败，Scope 标记关闭也不代表数据库已经排空；应继续观察 `closeAsync()`，不能提前关闭外部池。SQL 回调内不能阻塞等待自身关闭。
+- `statementTimeout` 只设置 `SqlClient` 创建的语句；原始 JDBC、外部迁移引擎和驱动连接超时仍由各自配置。日志只报告生命周期与失败状态，原始错误通过阶段传播，不把 URL、凭据或 SQL 参数写入日志。
+
+可选池制品是 `me.kzheart.klib:klib-data-pool:<klib-version>`，需要时作为额外内嵌根声明；当前模块 DSL 没有 `data.pool()`，不虚构该入口。
+该制品仅薄适配 Apache Commons DBCP，不由其他 KV 后端自动引入：
+
+```kotlin
+import me.kzheart.klib.data.pool.JdbcPools
+import me.kzheart.klib.data.pool.JdbcPoolOptions
+
+val direct = JdbcDataSources.driver(driverClass, pluginClassLoader, jdbcUrl, properties)
+val config = DatabaseConfig.builder(JdbcPools.dbcp(direct,
+    JdbcPoolOptions(4, Duration.ofSeconds(10), Duration.ofSeconds(5)))).build()
+val db = Databases.openAwait(scope, config)
+```
+
+池配置依次是最大连接数、借连接等待上限、连接验证超时；池会归还并验证连接，不更改底层 DataSource 的所有权。
+自有池仅在 SQL 工作排空后关闭；连接建立及网络 I/O 仍须设置驱动超时。
+
+### 直接使用 JDBC 执行器
 
 ```java
 import me.kzheart.klib.data.jdbc.JdbcExecutor;
@@ -239,6 +341,9 @@ CompletionStage<JdbcExecutor> ready = JdbcExecutor.open(dataSource, 2, 128, engi
 
 已有版本等于目标时不会再次调用 `migrate`。读取或迁移失败、结果版本不匹配时，Klib 关闭新建执行器并让打开结果失败；不会自动修复历史、重建表或宣称外部 DDL 已回滚。门禁外的版本检查不是跨实例锁，迁移引擎必须在锁内重新检查。
 
+受管入口在 `DatabaseConfig.Builder.migrations(engine, targetVersion)` 中指定同一个 `SqlMigrationEngine`；与 `JdbcExecutor.open` 共用门禁实现。
+成熟引擎适配器仍自行负责历史、checksum、锁、目标版本映射和超时，Klib 不复制迁移引擎。
+
 先在旧数据副本验证迁移与失败重跑。迁移工具的 Java/数据库版本兼容性、跨进程锁和 DDL 恢复，需要适配器自己的测试验证。
 
 ### SQL 排队、关闭与 Kotlin
@@ -286,6 +391,46 @@ KV 的 JDBC 提供器是**单连接 + 单个串行执行线程**；上面的 `Jd
 
 - URL 里已显式写了 `connectTimeout` 时，保留调用方的设置。
 - 不使用 `DriverManager.setLoginTimeout(...)`：它是整个 JVM 的全局开关，会连带影响同一服务端里其他插件的 JDBC 连接。
+
+## PostgreSQL LISTEN 会话
+
+`PostgreSqlNotifications.listen(jdbcUrl, properties, channels, options, listener)` 使用独立物理连接，不借业务池；业务事务池与 LISTEN 直连地址分别配置。
+会话实现 `Disposable`，可以交给 Scope；不内置 Flow，也不执行领域写入。
+
+```java
+PostgreSqlListenSession notifications = scope.install(PostgreSqlNotifications.listen(
+        listenUrl, properties, Collections.singleton("profile_changes"),
+        PostgreSqlListenOptions.defaults(), new PostgreSqlNotificationListener() {
+            public void onNotification(PostgreSqlNotification event) {
+                catalogChanges.invalidate(event.payload());
+            }
+            public void onListening(long generation) {
+                catalogChanges.invalidateAll(); // 首次订阅及重订阅后重新读取数据库
+            }
+        }));
+CompletionStage<Void> ready = notifications.ready();
+```
+
+Kotlin 使用相同 SAM／object 回调；`notifications.ready().await()` 等待订阅，`notifications.closeAsync().await()` 等待排空。
+回调运行在专用串行线程，不能调用 Bukkit 或等待自己的关闭；回调只发布失效信号，外部协程和业务异步工作仍归业务 Scope。
+
+| 入口或选项 | 行为或默认值 |
+| --- | --- |
+| `ready()` | 全部 LISTEN 在自动提交连接上订阅成功后完成 |
+| `onListening(generation)` | 首次与每次重新订阅均调用，代际从 1 递增；在同代通知前串行分发 |
+| `completion()` | 会话自然失败或关闭、接收与回调线程退出后的终态 |
+| `closeAsync()` | 停止接收和重连、关闭连接、排空已接受回调后完成；多次观察共享终态 |
+| `connectTimeout` / `pollTimeout` | 10 秒／1 秒；连接选项同时限制登录和网络读取，覆盖 URL 中冲突的超时 |
+| `reconnectAttempts` / `backoff(initial, maximum)` | 最多 5 次连续重连，退避从 1 秒增加至 30 秒；成功轮询后重置连续失败计数 |
+| `queueCapacity` / `closeTimeout` | 256 个待分发事件（含订阅和故障事件）／30 秒同步关闭等待 |
+
+- `PostgreSqlListenOptions.builder()` 配置上述选项后 `build()`；超时、容量和退避校验有效范围，轮询时限须符合 pgJDBC 的 int 毫秒限制。
+- 频道名正确转义为 SQL 标识符，拒绝空值、NUL 或超过服务端标识符字节上限的名称，避免静默截断或 SQL 注入。
+- 先订阅并提交，再读业务快照，然后依靠通知失效。NOTIFY 不持久化，不保证断线重放或业务恰好一次；重连后必须重读。
+- 认证、数据库或配置错误立即终结；其他连接故障有界重试，`onFailure(error, false)` 报告重试，最终故障通过 `completion` 和终态回调报告。
+- 队列溢出明确失败，排空此前已接受事件，不静默丢弃。容量限制本库分发队列，不代表 pgJDBC 内部接收批次有相同上限。
+- 关闭不会打断已接受的回调，也不等待回调自行启动的外部异步工作。阻塞回调会延迟排空；`dispose` 超时明确失败，不能称资源已关闭。
+- 回调可以调用 `closeAsync()` 后返回，不能 `join/get/await` 自己的关闭或关闭其等待自己的 Scope；直接等待返回的关闭 future 会被拒绝，派生异步链也不得自行阻塞等待。
 
 连接失败抛出的 `StorageException` 消息带后端类型和实际耗时，用来区分：
 
@@ -445,7 +590,7 @@ suspend fun save(session: StorageSession) {
 
 ## 线程与生命周期
 
-- 所有存储操作都是异步的，返回 JDK `CompletionStage`。
+- Java 存储操作返回 JDK `CompletionStage`；Kotlin 薄入口挂起等待同一个异步操作。
 - 事务回调运行在存储线程；`thenApply`、`thenAccept`、`thenCompose` 等非 `Async` 回调可能运行在完成线程，已完成的阶段也可能在注册回调的线程执行。它们**不会自动切回主线程**，不能据此调用要求主线程的 Bukkit API。
 - 向玩家反馈时，用 `Scope.sync(Runnable)`、`scope.submitSync(stage, mapper)` 或 `AsyncTasks.thenSync(stage, scope, action)` 显式切回主线程，详见 [Core 的桥接 CompletionStage](Core#桥接-completionstage)。旧写法 `Scope.after(Ticks.of(0), ...)` 语义等价，新代码用 `sync`。
 - 把 provider、成功打开的 session 和 `PlayerDataCache` 安装进同一个业务 `Scope`。关闭作用域时，缓存先排空脏数据，随后会话和提供器按逆序释放。
