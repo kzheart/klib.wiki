@@ -143,17 +143,20 @@ Jar producer 自动进入中间目录；验证后才生成正式 `-api.jar`，Ma
 
 Paper 模式的默认宿主包为 `net.kyori`、`org.bukkit`、`io.papermc`、`com.google.gson`、`org.yaml.snakeyaml`。
 可用 `packaging { hostPackages("org.example.host") }` 追加，或通过属性替换完整名单。
+选择模块时仅在 KLib 模块依赖边排除已知宿主制品；完整 runtime 闭包保留编译可见性，用户显式 `klibEmbedded` 输入仍须通过检查。
 原始输入、重定位规则与最终包共同校验：宿主包、子包及覆盖它的父包都不能被重定位或内嵌；multi-release 各层均检查，嵌套 JAR/ZIP 拒绝。
 
 API 包独立校验父类、接口、泛型、descriptor、throws、注解值、record 与完整方法体引用，包括 handle、indy、递归 condy。
 仅允许声明的 API 包、JDK 与约定宿主（默认 Bukkit/Paper/Adventure），不允许 Kotlin 运行时、协程、KLib 或内部实现类型。
-必要空值标记与 `kotlin.Metadata` 单独放行，后者结构化检查；函数类型、Intrinsics、DefaultConstructorMarker 不享受例外。
+必要空值标记与 `kotlin.Metadata` 仅在注解描述符位置放行；字段、返回值、代码与注解 class/enum 值仍按普通类型检查。
+Metadata 使用配套工具库的 JVM 映射和 stdlib 正式 typealias 声明，支持 Cloneable、Comparator、Appendable、RandomAccess；Pair、Result、函数类型、Intrinsics、DefaultConstructorMarker 与协程不享受例外。
 
 API 的宿主名单与打包排除名单独立，可用 `api { hostPackages("org.example.host") }` 追加；Gson/SnakeYAML 不自动成为 API 类型。
 纯 Kotlin 接口可通过，生成运行时调用的实现类留在插件内部。混合实现的 module 索引会被拒绝，必要时用独立 API source set。
 反射字符串、动态生成类型和擦除为 Object 的实际值不在静态保证内；未知 metadata/不透明扩展会失败。
 
-`verifyKlibJar`、`verifyKlibApiJar`、原 Guard 门禁接入 `check`、正式包和 Maven 发布；失败不晋升候选包，并清除上次本地正式产物。
+`verifyKlibJar`、`verifyKlibApiJar`、原 Guard 门禁接入 `check`、正式包和 Maven 发布；失败不晋升候选包。
+Java/Kotlin 编译、资源处理与声明的 API producer 均先清理本插件拥有的当前正式主包/API 包，失败不遗留旧包；成功增量构建重新验证并恢复，不清理其他用户 JAR。
 所有 Bukkit/Paper 成品必须只有一个根 `plugin.yml`，严格 UTF-8、无未展开占位且版本等于 `project.version`。
 不声明 Paper 模式时保留通用重定位；Guard 不能与 Paper 模式混用。
 
