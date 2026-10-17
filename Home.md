@@ -29,13 +29,13 @@ public final class MyPlugin extends KPlugin {
 
 | 模块 | 主要能力 |
 | :--- | :--- |
-| [Core](Core) | 插件与作用域、组件、事件、调度、冷却与加权随机 |
-| [Config](Config) | YAML 映射、原值树、迁移与原子重载 |
+| [Core](Core) | 插件与作用域、代际受管异步结果、组件、事件、调度、冷却与加权随机 |
+| [Config](Config) | YAML 严格映射、迁移、原子重载与聚合候选快照 |
 | [Lang](Lang) | 多语言、占位符、富文本与宿主 Adventure 适配 |
 | [Command](Command) | 命令树、注解、权限、建议、帮助样式与业务异常策略 |
-| [Item](Item) | 物品构建、标签、编解码与外部物品适配 |
-| [Data](Data) | 存储契约、迁移、玩家缓存及 JSON、SQLite、MySQL、PostgreSQL 后端 |
-| [UI](UI) | 菜单、分页、投放区、聊天面板与输入 |
+| [Item](Item) | 物品构建、标签、编解码与安全预览适配 |
+| [Data](Data) | 存储契约、迁移、玩家缓存、轻量 SQL 事务与显式映射及 JSON、SQLite、MySQL、PostgreSQL 后端 |
+| [UI](UI) | 状态会话与差量菜单、分页、投放区、聊天面板与输入 |
 | [Script](Script) | Kether 动作、编译检查、作用域执行与可选宿主互操作 |
 | [Hook](Hook) | Vault、PlayerPoints、XConomy、PlaceholderAPI 与消耗奖励 |
 | [Compat](Compat) | 版本能力发现、实现选择与数据包侧边栏 |
@@ -46,7 +46,7 @@ public final class MyPlugin extends KPlugin {
 - **先选模块，再安装**：[Gradle 插件](https://github.com/kzheart/klib-gradle-plugin) 的 `modules {}` 负责选模块、生成 `plugin.yml` 和打包重定位；代码里还要显式安装，例如 `CommandModule.install(this)`。数据后端和版本适配实现需单独选择，见 [构建与打包](Build)。
 - **`KPlugin` + `setup()`**：继承 `KPlugin`，覆盖无参 `setup()`，不要覆盖 `onEnable` / `onDisable`。底层作用域用 `context().scope()`。
 - **资源自动释放**：`commands()`、`configs()`、`events()`、`tasks()`、`components()` 注册的资源随所属作用域关闭统一释放。
-- **不自动切线程**：异步结果访问 Bukkit 状态前，要显式回到主线程。
+- **不自动切线程**：异步结果访问 Bukkit 状态前，通过 `scope.submitSync(...)` 或 `AsyncTasks.thenSync(...)` 回到主线程；这些受管结果随所属作用域关闭或重建终结，见 [Core](Core#桥接-completionstage)。
 - **命令只在启动时声明**：配置重载只更新业务状态，见 [Command](Command#启动注册配置重载与逻辑停用)。
 
 ## 常用交互能力
