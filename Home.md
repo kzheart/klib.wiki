@@ -35,7 +35,7 @@ public final class MyPlugin extends KPlugin {
 | [Command](Command) | 命令树、注解、权限、建议、帮助样式与业务异常策略 |
 | [Item](Item) | 物品构建、标签、编解码与安全预览适配 |
 | [Data](Data) | 存储契约、迁移、玩家缓存、轻量 SQL 事务与显式映射及 JSON、SQLite、MySQL、PostgreSQL 后端 |
-| [UI](UI) | 状态会话与差量菜单、分页、投放区、聊天面板与输入 |
+| [UI](UI) | 配置布局、状态菜单、页面导航、分页、投放区与聊天面板 |
 | [Script](Script) | Kether 动作、编译检查、作用域执行与可选宿主互操作 |
 | [Hook](Hook) | Vault、PlayerPoints、XConomy、PlaceholderAPI 与消耗奖励 |
 | [Compat](Compat) | 版本能力发现、实现选择与数据包侧边栏 |
