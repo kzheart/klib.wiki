@@ -2,7 +2,7 @@
 
 Klib 是面向 Bukkit、Spigot 与 Paper 插件的模块化 Java / Kotlin 基础库。以 `KPlugin` 与 `Scope` 管理生命周期，按需组合命令、配置、物品、界面、数据与脚本能力。
 
-本 Wiki 提供接入指南与模块用法；项目概览见 [仓库 README](https://github.com/kzheart/klib#readme)，版本记录见 [更新日志](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。公共 Java 制品保持 Java 8 API 与字节码边界，实际运行所需的 Java 版本由目标服务端决定。
+本 Wiki 提供接入指南与模块用法；项目概览见 [仓库 README](https://github.com/kzheart/klib#readme)，版本记录见 [更新日志](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。公共制品保持 Java 8 API 与字节码边界，实际运行所需的 Java 版本由目标服务端决定。
 
 ```java
 public final class MyPlugin extends KPlugin {
@@ -62,4 +62,4 @@ public final class MyPlugin extends KPlugin {
 - [问题与建议](https://github.com/kzheart/klib/issues)
 - [与源码同步维护的文档](https://github.com/kzheart/klib/tree/main/docs)
 
-公共仓库使用 Apache License 2.0，维护公共 Java 模块及最小 Guard API；Guard runtime、Native、Collector 与生产部署配置属于私有仓库。
+公共仓库使用 Apache License 2.0，维护公共 Java / Kotlin 模块及最小 Guard API；Guard runtime、Native、Collector 与生产部署配置属于私有仓库。
