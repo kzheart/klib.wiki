@@ -48,14 +48,14 @@ klib {
 | --- | --- |
 | 基础 | `core()`、`config()`、`lang()`、`command()` |
 | 功能 | `item()`、`data()`、`ui()`、`script()`、`hook()`、`remote()` |
-| 数据后端 | `data { json(); jdbc(); sqlite(); mysql(); postgresql() }`，只选需要的 |
+| 数据后端 | `data { json(); jdbc(); pool(); sqlite(); mysql(); postgresql() }`，只选需要的 |
 | 版本适配 | `compat()`、`compatV1_12()`、`compatV1_20()`、`compatV1_21()`、`compatV26()` |
 | 无 | `none()`：不选择 Klib 模块 |
 
 依赖闭包自动补齐：
 
 - `command` 包含 lang、config、core；`ui` 包含 item、command、core。
-- `data()` 本身**不包含**生产存储后端。
+- `data()` 本身**不包含**生产存储后端；`data { pool() }` 只加入可选池与 JDBC/Core 闭包，不选择数据库驱动。
 - `compat()` 本身**不包含**版本实现。
 
 ## 源码目录与模块身份
@@ -65,7 +65,7 @@ klib {
 | 源码目录 | 对应模块 |
 | --- | --- |
 | `libraries/` | Core、Command、Config、Lang、Item、UI、Hook |
-| `storage/` | Data、共享 JDBC 与 JSON/SQLite/MySQL/PostgreSQL 后端 |
+| `storage/` | Data、共享 JDBC、可选池与 JSON/SQLite/MySQL/PostgreSQL 后端 |
 | `platform/compat/`、`platform/versions/` | 公共兼容层与独立版本入口 |
 | `runtime/` | Script、Remote 与公开生命周期契约 |
 
@@ -96,6 +96,7 @@ dependencies {
 | Gson、SQLite JDBC | 按宿主依赖处理 |
 | MySQL Connector/J | 随 `mysql()` 加入 |
 | pgJDBC | 随 `postgresql()` 加入并自动重定位 |
+| DBCP2、commons-pool2、commons-logging | 仅随 `pool()` 加入并一同重定位 |
 
 ### 外置 JDBC 驱动
 
@@ -123,6 +124,41 @@ Kotlin API 直接内置于 Core、Config、Command、UI、Item、Data 与 Script
 - kotlin-reflect 只适配构建插件声明的官方固定运行时版本，并校验字节形状；任意版本、第三方反射 payload 或跨插件类型交换不在保证范围内。
 
 普通 Maven API 的 Kotlin 类型保留公开名称；部署 JAR 的私有运行时才重定位。不要把部署 JAR 当成供其他插件编译的公共 API。当前运行时约束详见 [构建插件文档](https://github.com/kzheart/klib-gradle-plugin/blob/main/docs/gradle-plugin.md)。
+
+## Paper 与共享 API 验证
+
+```kotlin
+klib {
+    packaging { paper() }
+    api {
+        archive(apiJar.flatMap { it.archiveFile })
+        packages("com.example.api")
+    }
+}
+```
+
+`apiJar` 是业务自己声明的原始 API Jar 任务，按白名单只收录 API 类与对应 module 索引。
+Jar producer 自动进入中间目录；验证后才生成正式 `-api.jar`，Maven publication 自动附加 `api` classifier。
+候选包不能作为发布物重复附加，直接文件输入也必须在 `build/libs` 外。
+
+Paper 模式的默认宿主包为 `net.kyori`、`org.bukkit`、`io.papermc`、`com.google.gson`、`org.yaml.snakeyaml`。
+可用 `packaging { hostPackages("org.example.host") }` 追加，或通过属性替换完整名单。
+原始输入、重定位规则与最终包共同校验：宿主包、子包及覆盖它的父包都不能被重定位或内嵌；multi-release 各层均检查，嵌套 JAR/ZIP 拒绝。
+
+API 包独立校验父类、接口、泛型、descriptor、throws、注解值、record 与完整方法体引用，包括 handle、indy、递归 condy。
+仅允许声明的 API 包、JDK 与约定宿主（默认 Bukkit/Paper/Adventure），不允许 Kotlin 运行时、协程、KLib 或内部实现类型。
+必要空值标记与 `kotlin.Metadata` 单独放行，后者结构化检查；函数类型、Intrinsics、DefaultConstructorMarker 不享受例外。
+
+API 的宿主名单与打包排除名单独立，可用 `api { hostPackages("org.example.host") }` 追加；Gson/SnakeYAML 不自动成为 API 类型。
+纯 Kotlin 接口可通过，生成运行时调用的实现类留在插件内部。混合实现的 module 索引会被拒绝，必要时用独立 API source set。
+反射字符串、动态生成类型和擦除为 Object 的实际值不在静态保证内；未知 metadata/不透明扩展会失败。
+
+`verifyKlibJar`、`verifyKlibApiJar`、原 Guard 门禁接入 `check`、正式包和 Maven 发布；失败不晋升候选包，并清除上次本地正式产物。
+所有 Bukkit/Paper 成品必须只有一个根 `plugin.yml`，严格 UTF-8、无未展开占位且版本等于 `project.version`。
+不声明 Paper 模式时保留通用重定位；Guard 不能与 Paper 模式混用。
+
+消费者可独立配置 `klib { jvmTarget(25) }` 与 Java 25 toolchain，同时更新 Java release、Kotlin target 与 `-Xjdk-release`。
+KLib 和构建插件自身仍保持 Java 8，嵌入库字节码不被提升。完整配置见[构建插件文档](https://github.com/kzheart/klib-gradle-plugin/blob/main/docs/gradle-plugin.md)。
 
 ## 重定位与产物
 
