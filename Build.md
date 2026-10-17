@@ -58,6 +58,20 @@ klib {
 - `data()` 本身**不包含**生产存储后端。
 - `compat()` 本身**不包含**版本实现。
 
+## 源码目录与模块身份
+
+源码按职责分组，消费方仍使用原有 `modules {}`、Gradle 项目名和 Maven 坐标：
+
+| 源码目录 | 对应模块 |
+| --- | --- |
+| `libraries/` | Core、Command、Config、Lang、Item、UI、Hook |
+| `storage/` | Data、共享 JDBC 与 JSON/SQLite/MySQL/PostgreSQL 后端 |
+| `platform/compat/`、`platform/versions/` | 公共兼容层与独立版本入口 |
+| `runtime/` | Script、Remote 与公开生命周期契约 |
+
+目录组不是额外的 Gradle 项目或制品。例如 Core 的源码在 `libraries/core/`，任务仍是 `:klib-core:test`，制品仍是 `me.kzheart.klib:klib-core`。
+完整职责和依赖方向见[模块布局](https://github.com/kzheart/klib/blob/main/docs/architecture/module-layout.md)，项目到目录的唯一映射见 [module-layout.properties](https://github.com/kzheart/klib/blob/main/gradle/module-layout.properties)。
+
 ## 第三方依赖
 
 插件以所选 Klib 模块和默认 Kotlin 标准库为显式内嵌根，打包这些根的运行时依赖闭包，以及显式放在 `klibEmbedded` 中的依赖。
@@ -78,7 +92,7 @@ dependencies {
 
 | 依赖 | 处理方式 |
 | --- | --- |
-| Item-NBT-API | 选择 item 或 ui 时需要 CodeMC 仓库来解析 |
+| 原生物品标签 | 随 item 提供，无需额外 NBT 依赖或插件 |
 | Gson、SQLite JDBC | 按宿主依赖处理 |
 | MySQL Connector/J | 随 `mysql()` 加入 |
 | pgJDBC | 随 `postgresql()` 加入并自动重定位 |
@@ -99,10 +113,12 @@ klib {
 
 ### Kotlin 项目
 
-Kotlin/JVM 默认启用，`src/main/kotlin` 与 `src/main/java` 可混编，不需要另加编译插件、标准库或可选 sidecar。Java/Kotlin 默认都输出 Java 8 字节码。
+Kotlin/JVM 默认启用，`src/main/kotlin` 与 `src/main/java` 可混编，不需要另加编译插件、标准库或可选扩展模块。Java/Kotlin 默认都输出 Java 8 字节码。
+
+Kotlin API 直接内置于 Core、Config、Command、UI、Item、Data 与 Script，无需额外 Kotlin 模块。Java 与 Kotlin 共用执行实现，保留必要的 Java SPI、注解、开放继承及二进制兼容边界；公共制品保持 Java 8 API 与字节码边界。
 
 - Kotlin 标准库自动作为内嵌根，按运行时 JVM 变体解析，并与编译依赖版本对齐。
-- 所选模块需要的 reflect/coroutines 随显式根的依赖闭包打包；普通 `runtimeClasspath` 不会全部内嵌。
+- Core 自带协程，Config 带入反射；这些运行时随显式根的依赖闭包打包，Java 业务插件也要包含。普通 `runtimeClasspath` 不会全部内嵌。
 - Kotlin metadata、module 索引、builtins 与运行时命名空间一起重定位，保留 multi-release 条目；不能用普通常量字符串替换代替结构化处理。
 - kotlin-reflect 只适配构建插件声明的官方固定运行时版本，并校验字节形状；任意版本、第三方反射 payload 或跨插件类型交换不在保证范围内。
 
@@ -158,13 +174,9 @@ klib {
 ```
 
 - 产物为 `build/libs/<项目>-<版本>-guard.jar`，入口描述自动生成。
-- **不要**把 Guard API 或 Core 打入商品包。
+- **不要**把 Guard API 或 Core 打入商品包。Guard API 保留公开 Java 契约，自身含 Kotlin 生命周期实现并依赖 Core，不能将它或其传递依赖闭包视为无 Kotlin 运行依赖。
 - **不要**把商品包直接放进 Bukkit 的 plugins 目录。
-- Java 宿主 API 与商品内部的标准库用法仍可使用；跨父加载器 Klib API 暴露待私有化 Kotlin 类型时构建会明确拒绝。
-- 完整 reflect/coroutines 组合还受当前 Guard 条目上限和 multi-release 限制，不能把普通 Bukkit JAR 的成功推导为 Guard 商品兼容。
-- Guard 合同没有在本次构建改动中放宽；需要这类组合时先调整宿主合同并单独验证。
-
-## TabooLib 脚本互操作
-
-- 普通插件需要 TabooLib 脚本互操作时使用 `ketherInterop(true)`。
-- Guard 商品使用相同的 DSL 开关，但通过门户 Broker 连接。具体代码见 [Script](Script)。
+- Java 宿主签名与商品内部的标准库用法仍可使用。对父加载器 Klib 成员的调用、字段访问、方法句柄及真实覆写/接口实现中，若 JVM 描述符暴露待私有重定位的 Kotlin/协程类型，构建会静态拒绝。
+- 擦除为 `Object` 的传值、动态生成实现、反射及其他第三方 API 不在上述静态检测保证内。
+- Guard 成品最多允许 4096 个归档条目，并禁止 multi-release 条目。完整 reflect/coroutines 等组合仍须满足这些限制，不能把普通 Bukkit JAR 构建成功推导为 Guard 商品兼容。
+- Guard 商品必须遵守宿主的加载与打包合同；需要超出这些限制的组合时，先确认宿主合同支持并单独验证。
