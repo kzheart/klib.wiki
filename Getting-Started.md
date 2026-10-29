@@ -22,6 +22,7 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositories {
+        maven("https://maven.kzheart.me/releases") { content { includeGroup("me.kzheart.klib") } }
         mavenCentral()
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
         maven("https://repo.codemc.io/repository/maven-public/")
@@ -59,7 +60,7 @@ dependencies {
 }
 ```
 
-- `<klib-version>` 填 Maven Central 上已发布的版本，见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
+- `<klib-version>` 填 [Klib Maven 仓库](https://maven.kzheart.me/releases)已发布的版本，见 [CHANGELOG](https://github.com/kzheart/klib/blob/main/CHANGELOG.md)。
 - `noApiVersion()` 只用于 1.12.2。面向其他版本时按实际服务器 API 设置，不要调用只在新版本里才有的 Bukkit 方法。
 - 更多配置项见 [构建与打包](Build)。
 

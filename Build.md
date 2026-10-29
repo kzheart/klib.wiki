@@ -7,7 +7,7 @@
 
 ## 正式发布依赖
 
-- 发布和部署业务插件时，`libraryVersion` 指向 Maven Central 已发布的版本。
+- 发布和部署业务插件时，`libraryVersion` 指向 [Klib Maven 仓库](https://maven.kzheart.me/releases)已发布的版本。
 - 新增库功能应先发布新版本，再升级插件依赖。
 - CI 与部署构建不需要 Klib 源码目录，不通过 `includeBuild` 或 `mavenLocal` 替换正式依赖。
 - Klib 仓库自身验证发布制品的本地 Maven 任务属于库的发布检查，不能代替业务插件从正式仓库解析依赖的验证。
@@ -17,6 +17,7 @@
 完整的 `settings.gradle.kts`、Spigot API 和插件入口配置见 [快速开始](Getting-Started)。
 
 - 插件解析仓库在 `pluginManagement.repositories`，普通依赖仓库在 `dependencyResolutionManagement.repositories`，**两者需要分别配置**。
+- Gradle 插件仍使用 `gradlePluginPortal()`；普通依赖先配置 `maven("https://maven.kzheart.me/releases")`，并保留 `mavenCentral()` 解析第三方库。
 - 插件 DSL 生成 `plugin.yml`，不需要再手工维护另一份同名文件。
 
 | 配置 | 用途 |
